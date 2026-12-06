@@ -4,19 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Glassmaker | Coming Soon</title>
-  <link href="https://fonts.googleapis.com/css?family=Google+Sans" rel="stylesheet">
+  <title>Glassmaker: Reconstructing Complex Transparent Objects From Images</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍹</text></svg>">
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Castoro" rel="stylesheet">
   <style>
-    html, body { height: 100%; margin: 0; }
+    html, body { margin: 0; }
     body {
-      display: flex; align-items: center; justify-content: center;
       background: #fff; color: #363636;
       font-family: 'Google Sans', 'Helvetica Neue', Arial, sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 3rem 1.25rem 4rem;
+      box-sizing: border-box; min-height: 100vh;
     }
-    h1 { font-size: 2.5rem; font-weight: 400; margin: 0; }
+    h1 {
+      font-family: 'Castoro', Georgia, serif;
+      font-size: 2.6rem; font-weight: bold; line-height: 1.25;
+      text-align: center; margin: 0 0 2.5rem; max-width: 960px;
+    }
+    .video { width: 100%; max-width: 960px; }
+    .video video {
+      width: 100%; display: block;
+      border-radius: 10px; background: #000;
+    }
+    .coming-soon { margin-top: 2.5rem; font-size: 1.25rem; color: #555e65; }
+    @media (max-width: 600px) { h1 { font-size: 1.8rem; } }
   </style>
 </head>
 <body>
-  <h1>Coming Soon</h1>
+  <h1>🍹 Glassmaker: Reconstructing Complex<br>Transparent Objects From Images</h1>
+
+  <div class="video">
+    <video controls playsinline preload="metadata">
+      <source src="./static/videos/supp_video.mp4" type="video/mp4">
+      Your browser does not support the video tag.
+    </video>
+  </div>
+
+  <p class="coming-soon">Project page coming soon.</p>
 </body>
 </html>
