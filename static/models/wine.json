@@ -1,0 +1,72 @@
+{
+ "id": "wine",
+ "label": "Wine bottle",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.10988359153270721,
+  0.10979358851909637,
+  0.41005295515060425
+ ],
+ "parts": [
+  {
+   "node": "p0_Cap",
+   "name": "Cap",
+   "kind": "metal",
+   "material": "CapGoldAluminium",
+   "ior": 1.5,
+   "roughness": 0.6334,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.524,
+    0.3666,
+    0.1722
+   ],
+   "triangles_model": 20160,
+   "triangles_web": 20000
+  },
+  {
+   "node": "p1_Bottle",
+   "name": "Bottle",
+   "kind": "glass",
+   "material": "SodaLimeGlass",
+   "ior": 1.46,
+   "roughness": 0.0,
+   "absorption": [
+    18.7571,
+    4.1038,
+    11.2414
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 785936,
+   "triangles_web": 110000
+  },
+  {
+   "node": "p2_Wine",
+   "name": "Wine",
+   "kind": "glass",
+   "material": "WhiteWine",
+   "ior": 1.33,
+   "roughness": 0.0,
+   "absorption": [
+    3.1906,
+    1.7296,
+    7.3119
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 305086,
+   "triangles_web": 60000
+  }
+ ]
+}

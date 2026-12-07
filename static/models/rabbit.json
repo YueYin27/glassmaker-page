@@ -1,0 +1,32 @@
+{
+ "id": "rabbit",
+ "label": "Crystal rabbit",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.11535455286502838,
+  0.11173991858959198,
+  0.21041229367256165
+ ],
+ "parts": [
+  {
+   "node": "p0_Rabbit",
+   "name": "Rabbit",
+   "kind": "glass",
+   "material": "crystal_glass",
+   "ior": 1.53,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 208742,
+   "triangles_web": 109998
+  }
+ ]
+}

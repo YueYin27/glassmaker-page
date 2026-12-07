@@ -1,0 +1,72 @@
+{
+ "id": "soap",
+ "label": "Dish soap",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.12013021111488342,
+  0.08013197779655457,
+  0.2741128206253052
+ ],
+ "parts": [
+  {
+   "node": "p0_Cap",
+   "name": "Cap",
+   "kind": "diffuse",
+   "material": "CapPlastic",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    0.9517
+   ],
+   "triangles_model": 13850,
+   "triangles_web": 13850
+  },
+  {
+   "node": "p1_DishSoap",
+   "name": "DishSoap",
+   "kind": "glass",
+   "material": "DishSoap",
+   "ior": 1.3462,
+   "roughness": 0.0,
+   "absorption": [
+    -0.0,
+    1.2346,
+    128.5319
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 160592,
+   "triangles_web": 60000
+  },
+  {
+   "node": "p2_Bottle",
+   "name": "Bottle",
+   "kind": "glass",
+   "material": "PET_plastic",
+   "ior": 1.5254,
+   "roughness": 0.04,
+   "absorption": [
+    11.0689,
+    11.0689,
+    11.0689
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 488008,
+   "triangles_web": 110000
+  }
+ ]
+}

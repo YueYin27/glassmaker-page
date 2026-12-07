@@ -1,0 +1,72 @@
+{
+ "id": "straw",
+ "label": "Glass with straw",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.2056124210357666,
+  0.1415468156337738,
+  0.32460758090019226
+ ],
+ "parts": [
+  {
+   "node": "p0_Straw",
+   "name": "Straw",
+   "kind": "diffuse",
+   "material": "StrawPlastic",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 768,
+   "triangles_web": 768
+  },
+  {
+   "node": "p1_Glass",
+   "name": "Glass",
+   "kind": "glass",
+   "material": "SodaLimeGlass",
+   "ior": 1.5176,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 573906,
+   "triangles_web": 110000
+  },
+  {
+   "node": "p2_Water",
+   "name": "Water",
+   "kind": "glass",
+   "material": "Water",
+   "ior": 1.3339,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 247234,
+   "triangles_web": 60000
+  }
+ ]
+}

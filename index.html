@@ -142,6 +142,44 @@
     .paper { background: #fff; border-radius: 16px; padding: clamp(.6rem, 2vw, 1.4rem); }
     .paper img { width: 100%; height: auto; }
 
+    /* 3D viewer */
+    .v-box {
+      position: relative; aspect-ratio: 16 / 10; border-radius: 17px; overflow: hidden;
+      background: radial-gradient(120% 90% at 50% 30%, #1b2029, #0c0e12);
+    }
+    .v-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+    .v-status, .v-badge {
+      position: absolute; left: 14px; top: 14px; z-index: 2; pointer-events: none;
+      padding: .32rem .7rem; border-radius: 9px; font-size: .8rem; color: #fff;
+      background: rgba(10,12,16,.62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    .v-status { left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: .9rem; padding: .55rem 1rem; }
+    .v-badge { display: none; font-variant-numeric: tabular-nums; }
+    .v-badge .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: .45rem; background: var(--a1); vertical-align: 1px; }
+    .v-badge.done .dot { background: #7ee2a8; }
+    .v-hint { position: absolute; right: 14px; bottom: 12px; z-index: 2; pointer-events: none; color: rgba(255,255,255,.75); font-size: .78rem; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+    .v-touch {
+      position: absolute; inset: 0; z-index: 3; display: none; align-items: flex-end; justify-content: center;
+      padding-bottom: 16px; background: none; border: 0; cursor: pointer; font: inherit;
+    }
+    .v-touch span { padding: .5rem 1rem; border-radius: 999px; background: rgba(255,255,255,.9); color: #0a0c10; font-weight: 600; font-size: .85rem; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+    .v-done { position: absolute; right: 12px; top: 12px; z-index: 3; display: none; }
+    .v-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .9rem 1.5rem; margin-top: 1rem; }
+    .v-row .chips { gap: .4rem; }
+    .swatches { display: flex; align-items: center; gap: .45rem; }
+    .swatches .lab { color: var(--muted); font-size: .82rem; margin-right: .2rem; }
+    .sw {
+      width: 26px; height: 26px; border-radius: 50%; cursor: pointer; padding: 0;
+      border: 2px solid rgba(255,255,255,.18); transition: transform .15s, border-color .15s;
+    }
+    .sw:hover { transform: scale(1.1); }
+    .sw.on { border-color: #fff; transform: scale(1.12); }
+    .sw.orig { background: conic-gradient(from 45deg, #9fd8ff, #fff, #c9b6ff, #fff, #9fd8ff); }
+    .legend { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: 1rem; color: var(--soft); font-size: .86rem; }
+    .legend .it { display: inline-flex; align-items: center; gap: .45rem; }
+    .legend .key { width: 11px; height: 11px; border-radius: 3px; background: var(--line); flex: none; }
+    .legend .m { color: var(--muted); }
+
     /* comparison slider */
     .cmp-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; }
     .ctl + .ctl { margin-top: 1.4rem; }
@@ -251,6 +289,9 @@
       .edits { grid-template-columns: 1fr; gap: 2.5rem; }
       .tab { font-size: .76rem; }
       .tag { font-size: .74rem; top: 8px; } .tag.l { left: 8px; } .tag.r { right: 8px; }
+      .links a[href="#abstract"] { display: none; }
+      .v-box { aspect-ratio: 1 / 1; }
+      .v-hint { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -266,6 +307,7 @@
       <a href="#abstract">Abstract</a>
       <a href="#method">Method</a>
       <a href="#results">Results</a>
+      <a href="#viewer">3D</a>
       <a href="#compare">Compare</a>
       <a href="#editing">Editing</a>
     </div>
@@ -361,6 +403,41 @@
     <p class="caption">Photos of the objects (top) and their reconstructions, separated into parts and assembled (bottom).</p>
   </section>
 
+  <section class="block" id="viewer">
+    <div class="eyebrow reveal">Interactive</div>
+    <h2 class="reveal">Explore in 3D</h2>
+    <p class="read caption reveal" style="margin-top:-.6rem;margin-bottom:2rem">Real objects reconstructed by Glassmaker from photos,
+      with their fitted refractive indices and tints. Switch to <em>Path-traced</em> to trace light through the glass and liquid in your browser.</p>
+    <div class="frame glow reveal">
+      <div class="v-box" id="vBox">
+        <canvas id="vCanvas" tabindex="0" aria-label="3D view of the reconstructed object"></canvas>
+        <div class="v-status" id="vStatus">Loading the 3D viewer&hellip;</div>
+        <div class="v-badge" id="vBadge"><span class="dot"></span><span id="vBadgeText"></span></div>
+        <div class="v-hint">Drag to rotate &middot; scroll to zoom</div>
+        <button class="v-touch" id="vTouch"><span>Tap to rotate</span></button>
+        <button class="chip on v-done" id="vDone">Done</button>
+      </div>
+    </div>
+    <div class="v-row">
+      <div class="chips" id="vObjects"></div>
+      <div class="seg" id="vMode">
+        <button class="chip on" data-mode="glass">Glass</button>
+        <button class="chip" data-mode="parts">Parts</button>
+      </div>
+    </div>
+    <div class="v-row">
+      <div class="swatches" id="vLiquid"></div>
+      <div class="seg" id="vRender">
+        <button class="chip on" data-r="rt">Real-time</button>
+        <button class="chip" data-r="pt">Path-traced</button>
+      </div>
+    </div>
+    <div class="legend" id="vLegend"></div>
+    <p class="caption" style="text-align:left;max-width:none;margin-top:1.2rem;font-size:.82rem">
+      Meshes simplified for the web (about 110k&ndash;190k triangles per object). Rendering: three.js with three-gpu-pathtracer.
+      Environment: <a href="https://polyhaven.com/a/cayley_interior" style="color:var(--muted)">Cayley Interior</a> by Greg Zaal, Poly Haven (CC0).</p>
+  </section>
+
   <section class="block" id="compare">
     <div class="eyebrow reveal">Comparison</div>
     <h2 class="reveal">Against prior methods</h2>
@@ -449,6 +526,17 @@
     <p class="caption">Placed in new environments and edited, rendered with standard path tracing.
       The stack at the top left of each scene shows its input views.</p>
   </section>
+
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+      "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+      "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/build/index.module.js",
+      "three-gpu-pathtracer": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.28/build/index.module.js"
+  } }
+  </script>
+  <script type="module" src="./static/js/viewer.js"></script>
 
   <footer>🍹 Glassmaker &middot; <a href="#top">Back to top</a></footer>
 
