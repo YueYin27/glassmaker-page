@@ -26,8 +26,26 @@
       width: 100%; display: block;
       border-radius: 10px; background: #000;
     }
+    .section { width: 100%; max-width: 960px; margin-top: 3rem; }
+    h2 {
+      font-size: 1.75rem; font-weight: bold; line-height: 1.3;
+      text-align: center; margin: 0 0 1.25rem; color: #363636;
+    }
+    .abstract p {
+      font-size: 1.05rem; line-height: 1.65;
+      text-align: justify; hyphens: auto; margin: 0;
+    }
+    figure { margin: 0; }
+    figure img { width: 100%; height: auto; display: block; }
+    figcaption {
+      margin-top: 1rem; font-size: 0.95rem; line-height: 1.6;
+      text-align: justify; color: #4a4a4a;
+    }
     .coming-soon { margin-top: 2.5rem; font-size: 1.25rem; color: #555e65; }
-    @media (max-width: 600px) { h1 { font-size: 1.8rem; } }
+    @media (max-width: 600px) {
+      h1 { font-size: 1.8rem; } h2 { font-size: 1.4rem; }
+      .abstract p, figcaption { text-align: left; }
+    }
   </style>
 </head>
 <body>
@@ -39,6 +57,37 @@
       Your browser does not support the video tag.
     </video>
   </div>
+
+  <section class="section abstract">
+    <h2>Abstract</h2>
+    <p>
+      Reconstructing transparent objects from posed images is challenging because refraction violates straight-line multi-view consistency.
+      Even everyday objects, like a glass of white wine, can be complex, due to strong refraction, multiple transparent materials, and tinting.
+      Here, internal interfaces are difficult to infer from appearance alone, and refracted rays are highly sensitive to small changes in geometry, making local optimization highly dependent on initialization and prone to converge to poor local minima.
+      To address these challenges, we introduce Glassmaker, an agentic reconstruction method that fits transparent objects using a coarse-to-fine approach.
+      First, silhouette-based reconstruction initializes the outer surface without relying on photometric consistency, and a vision&ndash;language model agent initializes the internal structures and materials, as well as proposing a low-dimensional set of geometry and material parameters.
+      Second, we globally optimize these parameters to obtain a coarse object fit without getting trapped in local minima.
+      Last, we locally optimize the mesh vertices with a photometric loss to refine the details.
+      The method produces an editable 3D asset with explicit geometry and materials.
+      The agent&rsquo;s interior initialization and object-specific parametrization enable reconstruction of complex transparent objects for which existing local optimization methods fail.
+      On a large dataset, Glassmaker improves PSNR by 2.26&nbsp;dB and reduces chamfer distance by a factor of 5.7 compared with the strongest competitor.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Pipeline</h2>
+    <figure>
+      <a href="./static/images/pipeline.png"><img src="./static/images/pipeline.png" width="2028" height="1096" loading="lazy"
+        alt="Glassmaker pipeline: A, agentic initialization; B, coarse global optimization; C, local refinement; output, an editable asset and novel views."></a>
+      <figcaption>
+        <strong>Overview of the Glassmaker pipeline.</strong>
+        Given multi-view posed images, Glassmaker performs a three-stage reconstruction.
+        In stage A, masks and a background mesh are estimated from posed images, and silhouette fitting gives the outer surface; a VLM agent then builds a complete object and proposes initial material and structural values, comparing renders of its build with the ground-truth images.
+        In stage B, gradient-free coarse global optimization fits these values over the entire parameter space.
+        In stage C, a gradient-based local refinement is performed using a differentiable ray tracer, recovering surface detail.
+      </figcaption>
+    </figure>
+  </section>
 
   <p class="coming-soon">Project page coming soon.</p>
 </body>
