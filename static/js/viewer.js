@@ -1,8 +1,9 @@
-// Interactive 3D viewer: real objects reconstructed by Glassmaker, path-traced in the browser.
+// Interactive 3D viewer: the recovered geometry of real objects reconstructed by Glassmaker, drawn semi-transparent
+// (more opaque where a surface turns away from the camera, like an x-ray), so the inner parts show through.
 // Each model is a Draco GLB (one mesh per part) plus a JSON sidecar with the part's fitted material:
-// kind (glass / diffuse / metal), refractive index, roughness, colour, and absorption per model unit.
-// The libraries load only when the viewer comes near the screen. Without a working path tracer it falls back
-// to three.js's own (rasterised) glass.
+// kind (glass / diffuse / metal), refractive index, colour, and absorption per model unit.
+// No lighting simulation: plain shading with a light that follows the camera. three.js loads only when the
+// viewer comes near the screen.
 
 const OBJECTS = [
   { id: 'straw', label: 'Glass with straw' },
@@ -10,26 +11,44 @@ const OBJECTS = [
   { id: 'soap', label: 'Dish soap' },
   { id: 'rabbit', label: 'Crystal rabbit' },
 ];
-const LIQUIDS = [   // transmittance colours of the liquid over ATT_DIST (scene units; the object is 1 unit tall)
-  { name: 'As reconstructed', orig: true },
-  { name: 'Amber', hex: '#e0912f' },
-  { name: 'Rose', hex: '#ef6f86' },
-  { name: 'Blue', hex: '#4f8df0' },
-  { name: 'Green', hex: '#55c271' },
-];
-const ATT_DIST = 0.12;
-const PART_COLORS = ['#7dd3fc', '#f0abfc', '#fcd34d', '#a5b4fc', '#86efac', '#fda4af', '#fdba74'];
 const BASE = './static/models/';
+// opacity facing the camera / at grazing angles, per role
+const ALPHA = { container: [0.10, 0.80], liquid: [0.28, 0.85], solid: [0.55, 0.95] };
+const ORDER = { solid: 1, liquid: 2, container: 3 };   // drawn inside out
 
 const $ = id => document.getElementById(id);
-const box = $('vBox'), canvas = $('vCanvas'), statusEl = $('vStatus'), badge = $('vBadge'), badgeText = $('vBadgeText');
+const box = $('vBox'), canvas = $('vCanvas'), statusEl = $('vStatus');
 const touch = matchMedia('(pointer: coarse)').matches;
-const MAX_SAMPLES = touch ? 160 : 600;
-const DEBUG = new URLSearchParams(location.search).has('debug');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Q = new URLSearchParams(location.search);
+const DEBUG = Q.has('debug'), MANUAL = Q.has('manual');
 const T0 = performance.now(), log = (...a) => { if (DEBUG) console.log(`[viewer ${((performance.now() - T0) / 1000).toFixed(1)}s]`, ...a); };
 const say = t => { statusEl.textContent = t; statusEl.style.display = t ? '' : 'none'; };
 const pretty = s => s.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim()
   .replace(/ ([A-Z])([a-z])/g, (m, a, b) => ' ' + a.toLowerCase() + b).replace(/^./, c => c.toUpperCase());
+
+// hue (degrees) and saturation (0..1) of an RGB triple in 0..1
+function hueSat([r, g, b]) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (d < 1e-6) return [0, 0];
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, d / mx];
+}
+// display colour of a part (CSS, used for the mesh and its legend key)
+function partColor(p, role) {
+  if (role === 'solid') {
+    const [h, s] = hueSat(p.color);
+    return s > 0.25 ? `hsl(${h.toFixed(0)}, 55%, 45%)` : 'hsl(215, 8%, 34%)';
+  }
+  // the outer glass stays neutral grey, so whatever it holds shows through it
+  if (role === 'container') return 'hsl(212, 14%, 52%)';
+  // a liquid: the hue its absorption leaves, if it has one
+  const sig = p.absorption.map(x => Math.max(0, x)), mx = Math.max(...sig);
+  const tinted = mx > 1e-6 && Math.min(...sig) / mx < 0.85;
+  if (!tinted) return 'hsl(205, 75%, 52%)';
+  const [h] = hueSat(sig.map(x => Math.exp(-2.2 * x / mx)));
+  return `hsl(${h.toFixed(0)}, 75%, 48%)`;
+}
 
 let started = false;
 const near = new IntersectionObserver(es => {
@@ -44,102 +63,71 @@ function fail(e) {
 
 async function start() {
   const THREE = await import('three');
-  const [{ OrbitControls }, { GLTFLoader }, { DRACOLoader }, { HDRLoader }] = await Promise.all([
+  const [{ OrbitControls }, { GLTFLoader }, { DRACOLoader }] = await Promise.all([
     import('three/addons/controls/OrbitControls.js'), import('three/addons/loaders/GLTFLoader.js'),
-    import('three/addons/loaders/DRACOLoader.js'), import('three/addons/loaders/HDRLoader.js')]);
-  const Q = new URLSearchParams(location.search);
-  const NOPT = Q.has('nopt');   // ?nopt: never path trace (testing)
+    import('three/addons/loaders/DRACOLoader.js')]);
 
   // ---- renderer, camera, controls
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
-  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 40);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.02, 40);
+  scene.add(camera);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9ced6, 2.0));
+  const head = new THREE.DirectionalLight(0xffffff, 1.5);   // follows the camera, so shading reads the same from any side
+  head.position.set(0.6, 1.0, 0.4); camera.add(head); camera.add(head.target); head.target.position.set(0, 0, -1);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
-  controls.minDistance = 0.9; controls.maxDistance = 6; controls.maxPolarAngle = Math.PI * 0.49;
+  controls.minDistance = 0.6; controls.maxDistance = 6; controls.maxPolarAngle = Math.PI * 0.85;
+  controls.autoRotate = !still && !MANUAL; controls.autoRotateSpeed = 1.2;
+  controls.addEventListener('start', () => { controls.autoRotate = false; });   // the reader takes over
 
   const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
   const loader = new GLTFLoader().setDRACOLoader(draco);
 
-  say('Loading the environment…');
-  const env = await new HDRLoader().loadAsync(BASE + 'env/cayley_interior_1k.hdr');
-  env.mapping = THREE.EquirectangularReflectionMapping;
-  scene.environment = env; scene.background = env; scene.backgroundBlurriness = Q.has('noblur') ? 0 : 0.35; scene.backgroundIntensity = 0.75;
-  scene.environmentRotation.y = scene.backgroundRotation.y = -0.6;
-  log('environment loaded');
-
-  // The path tracer loads on demand. Browsers that compile shaders in the background (KHR_parallel_shader_compile)
-  // start it on their own on a desktop; elsewhere its first compile can freeze the page for seconds, so it waits for
-  // the reader to choose "Path-traced".
-  let pt = null, usePT = false, ptLoading = null;
-  const parallelCompile = !!renderer.getContext().getExtension('KHR_parallel_shader_compile');
-  async function ensurePT() {
-    if (pt || NOPT) return pt;
-    if (!ptLoading) ptLoading = import('three-gpu-pathtracer').then(PT => {
-      const t = new PT.WebGLPathTracer(renderer);
-      t.tiles.set(touch ? 3 : 2, touch ? 3 : 2);
-      t.renderScale = touch ? 0.75 : 1;
-      t.minSamples = 3; t.fadeDuration = 350; t.renderDelay = 120;
-      t.bounces = 8; t.transmissiveBounces = 14; t.filterGlossyFactor = 0.5;
-      t.dynamicLowRes = !touch; t.lowResScale = 0.3;
-      pt = t; return t;
-    }).catch(e => { console.warn('path tracer unavailable', e); return null; });
-    return ptLoading;
-  }
-  const markRender = () => $('vRender').querySelectorAll('.chip').forEach(b => b.classList.toggle('on', (b.dataset.r === 'pt') === usePT));
-  async function setRender(on) {
-    usePT = on && !NOPT; markRender();
-    if (!usePT) { ptReady = false; return; }
-    badge.style.display = 'block'; badgeText.textContent = 'Starting the path tracer\u2026';
-    await ensurePT();
-    if (!pt) { usePT = false; markRender(); return; }
-    if (cur && usePT) resetPT();
-  }
-
-  // ---- chessboard under the object
-  const board = new THREE.Group(); scene.add(board);
-  function makeBoard(w, d) {
-    board.clear();
-    const sq = 0.125, nx = Math.max(6, Math.round(w / sq / 2) * 2), nz = Math.max(6, Math.round(d / sq / 2) * 2);
-    const W = nx * sq, D = nz * sq, px = 32;
-    const c = document.createElement('canvas'); c.width = nx * px; c.height = nz * px;
+  // ---- a faint grid on the ground, fading out with distance
+  {
+    const n = 1024, cells = 40, c = document.createElement('canvas'); c.width = c.height = n;
     const g = c.getContext('2d');
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { g.fillStyle = (i + j) % 2 ? '#2e3136' : '#e8e3d8'; g.fillRect(i * px, j * px, px, px); }
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0 }));
-    top.rotation.x = -Math.PI / 2; board.add(top);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.06, D + 0.04), new THREE.MeshStandardMaterial({ color: '#2a2018', roughness: 0.6 }));
-    base.position.y = -0.034; board.add(base);   // top 4 mm under the checker plane: no depth fighting
+    for (let i = 0; i <= cells; i++) {
+      const x = Math.round(i * n / cells) + 0.5;
+      g.strokeStyle = i % 5 ? 'rgba(70,80,95,.16)' : 'rgba(70,80,95,.3)'; g.lineWidth = i % 5 ? 1 : 1.5;
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, n); g.stroke();
+      g.beginPath(); g.moveTo(0, x); g.lineTo(n, x); g.stroke();
+    }
+    g.globalCompositeOperation = 'destination-in';
+    const fade = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.3, 'rgba(0,0,0,.75)'); fade.addColorStop(0.75, 'rgba(0,0,0,0)');
+    g.fillStyle = fade; g.fillRect(0, 0, n, n);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
+    const grid = new THREE.Mesh(new THREE.PlaneGeometry(4, 4),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    grid.rotation.x = -Math.PI / 2; grid.position.y = -0.001; grid.renderOrder = 0;
+    scene.add(grid);
   }
 
-  // ---- materials from the sidecar
-  function glassMat(p, s, orig) {
-    const m = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, metalness: 0, roughness: Math.min(0.25, p.roughness || 0), transmission: 1, ior: p.ior,
-      thickness: 0.05, side: THREE.DoubleSide, envMapIntensity: 1,
+  // ---- semi-transparent material: alpha rises from a0 (facing the camera) to a1 (grazing)
+  function xray(css, [a0, a1]) {
+    const m = new THREE.MeshStandardMaterial({
+      color: new THREE.Color().setStyle(css), roughness: 0.55, metalness: 0,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
-    m.userData.origAtt = setAbsorption(m, p.absorption, s);
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uA0 = { value: a0 }; sh.uniforms.uA1 = { value: a1 };
+      sh.fragmentShader = 'uniform float uA0;\nuniform float uA1;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
+        '#include <dithering_fragment>\n' +
+        '  float facing = abs(dot(normalize(normal), normalize(vViewPosition)));\n' +
+        '  float rim = 1.0 - facing;\n' +
+        '  gl_FragColor.a = clamp(uA0 + (uA1 - uA0) * rim * rim, 0.0, 1.0);');
+    };
+    m.customProgramCacheKey = () => `xray-${a0}-${a1}`;
     return m;
-  }
-  // absorption sigma per model unit; the model is scaled by s, so per scene unit it is sigma / s
-  function setAbsorption(m, sigma, s) {
-    const a = sigma.map(x => Math.exp(-Math.max(0, x) / s * ATT_DIST));
-    if (Math.min(...a) > 0.999) { m.attenuationDistance = Infinity; m.attenuationColor.setRGB(1, 1, 1); }
-    else { m.attenuationDistance = ATT_DIST; m.attenuationColor.setRGB(...a.map(x => Math.max(x, 1e-3))); }
-    return { color: m.attenuationColor.clone(), dist: m.attenuationDistance };
-  }
-  function surfaceMat(p) {
-    const color = new THREE.Color().setRGB(...p.color);
-    return p.kind === 'metal'
-      ? new THREE.MeshStandardMaterial({ color, metalness: 1, roughness: Math.max(0.15, p.roughness || 0.3) })
-      : new THREE.MeshStandardMaterial({ color, metalness: 0, roughness: 0.55 });
   }
 
   // ---- state
-  let cur = null, mode = 'glass', liquid = 0, token = 0, ptDirty = false, anim = null;
-  const cache = new Map();
+  let cur = null, mode = 'whole', token = 0, anim = null;
+  const cache = new Map(), mats = new Map();
 
   async function fetchModel(id) {
     if (!cache.has(id)) cache.set(id, Promise.all([loader.loadAsync(BASE + id + '.glb'), fetch(BASE + id + '.json').then(r => r.json())]));
@@ -148,164 +136,113 @@ async function start() {
 
   async function show(id) {
     const my = ++token;
-    say('Loading the model…'); badge.style.display = 'none';
+    say('Loading the model…');
     const [gltf, meta] = await fetchModel(id);
     if (my !== token) return;
     if (cur) scene.remove(cur.group);
     const group = gltf.scene;
-    group.position.set(0, 0, 0); group.scale.setScalar(1); group.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(group), s = 1 / (bb.max.y - bb.min.y);
-    group.scale.setScalar(s); group.position.y = -bb.min.y * s + 0.001;
     const parts = meta.parts.map(p => ({ ...p, meshes: [] }));
     group.traverse(o => {
       if (!o.isMesh) return;
       if (!o.userData.base) o.userData.base = o.position.clone();   // home position, kept across visits
-      o.position.copy(o.userData.base);
+      o.position.copy(o.userData.base);   // (a revisit may find the parts laid out)
       const k = o.userData.part ?? o.parent?.userData.part;
       if (k == null || !parts[k]) return;
       parts[k].meshes.push(o);
     });
+    group.position.set(0, 0, 0); group.scale.setScalar(1); group.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(group), s = 1 / (bb.max.y - bb.min.y);
+    group.scale.setScalar(s); group.position.y = -bb.min.y * s;
     const glassParts = parts.filter(p => p.kind === 'glass');
     const container = glassParts.reduce((a, b) => (!a || b.triangles_web > a.triangles_web ? b : a), null);
     parts.forEach((p, i) => {
-      p.glass = p.kind === 'glass' ? glassMat(p, s) : surfaceMat(p);
-      p.clay = new THREE.MeshStandardMaterial({ color: PART_COLORS[i % PART_COLORS.length], roughness: 0.5, metalness: 0 });
-      p.isLiquid = p.kind === 'glass' && p !== container;
+      p.role = p.kind !== 'glass' ? 'solid' : p === container ? 'container' : 'liquid';
+      p.css = partColor(p, p.role);
+      const key = `${id}:${i}`;
+      if (!mats.has(key)) mats.set(key, xray(p.css, ALPHA[p.role]));
+      p.meshes.forEach(m => { m.material = mats.get(key); m.renderOrder = ORDER[p.role]; });
     });
     group.updateMatrixWorld(true);
     parts.forEach(p => { p.box = new THREE.Box3(); p.meshes.forEach(m => p.box.expandByObject(m)); });
     scene.add(group);
     cur = { id, meta, group, parts, s, container };
-    liquid = 0;
-    buildLiquidUI(); buildLegend();
+    buildLegend();
     applyMode(false);
     frame(true);
-    say(''); log('shown', id);
+    say(''); log('shown', id, parts.map(p => `${p.name}:${p.role}:${p.css}`).join(' '));
   }
 
-  // exploded layout: the container stays, every other part moves to its right, in a row
+  // parts view: the container stays, every other part moves to its right, in a row, standing on the ground
   function layoutTargets() {
     const { parts, container } = cur;
     const off = parts.map(() => new THREE.Vector3());
-    if (mode !== 'parts') return off;
+    if (mode !== 'parts' || parts.length < 2) return off;
     const ref = container || parts[0];
     let x = ref.box.max.x + 0.12;
     parts.forEach((p, i) => {
       if (p === ref) return;
-      const w = p.box.max.x - p.box.min.x;
-      off[i].x = x - p.box.min.x; x += w + 0.12;
+      off[i].x = x - p.box.min.x; off[i].y = -p.box.min.y; x += (p.box.max.x - p.box.min.x) + 0.12;
     });
-    const total = x - 0.12 - ref.box.min.x;
-    const shift = -(ref.box.min.x + total / 2);
+    const shift = -(ref.box.min.x + (x - 0.12 - ref.box.min.x) / 2);
     off.forEach(o => { o.x += shift; });
     return off;
   }
 
   function applyMode(animate = true) {
     const { parts } = cur;
-    parts.forEach(p => p.meshes.forEach(m => { m.material = mode === 'parts' ? p.clay : p.glass; }));
     const targets = layoutTargets();
-    // positions are in the (scaled) group's local frame, so convert the scene-unit offsets
-    const toLocal = v => v.clone().divideScalar(cur.s);
-    parts.forEach(p => { p.base = p.meshes.map(m => m.userData.base); });
-    const done = () => { fitBoard(); resetPT(); };
-    cancelAnimationFrame(anim);
-    if (!animate) {
-      parts.forEach((p, i) => p.meshes.forEach((m, j) => m.position.copy(p.base[j]).add(toLocal(targets[i]))));
-      done(); return;
-    }
+    const toLocal = v => v.clone().divideScalar(cur.s);   // offsets are in scene units, positions in the scaled group's frame
+    const goal = (p, i, j) => p.meshes[j].userData.base.clone().add(toLocal(targets[i]));
+    cancelAnimationFrame(anim); anim = null;
+    if (!animate || still) { parts.forEach((p, i) => p.meshes.forEach((m, j) => m.position.copy(goal(p, i, j)))); return; }
     const t0 = performance.now(), dur = 800;
     const starts = parts.map(p => p.meshes.map(m => m.position.clone()));
     const step = t => {
       const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      parts.forEach((p, i) => p.meshes.forEach((m, j) => {
-        const goal = p.base[j].clone().add(toLocal(targets[i]));
-        m.position.lerpVectors(starts[i][j], goal, e);
-      }));
-      ptDirty = true; rasterOnly = true;
-      if (k < 1) anim = requestAnimationFrame(step); else { anim = null; rasterOnly = false; done(); }
+      parts.forEach((p, i) => p.meshes.forEach((m, j) => m.position.lerpVectors(starts[i][j], goal(p, i, j), e)));
+      anim = k < 1 ? requestAnimationFrame(step) : null;
     };
     anim = requestAnimationFrame(step);
   }
 
-  function fitBoard() {
-    cur.group.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(cur.group);
-    const w = Math.max(1.0, (bb.max.x - bb.min.x) + 0.6), d = Math.max(1.0, (bb.max.z - bb.min.z) + 0.6);
-    makeBoard(w, d);
-  }
-
   function frame(reset) {
     cur.group.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(cur.group);
+    // frame the final layout, not the one mid-animation
+    const bb = new THREE.Box3(), targets = layoutTargets();
+    cur.parts.forEach((p, i) => { if (p.box) bb.union(p.box.clone().translate(targets[i])); });
     const size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const fov = camera.fov * Math.PI / 180, aspect = camera.aspect || 1;
-    const need = Math.max(size.y * 1.5, size.x * 1.35 / aspect) / 2 / Math.tan(fov / 2) + size.z / 2;
-    controls.target.set(0, c.y * 0.8, 0);
+    const need = Math.max(size.y * 1.35, size.x * 1.3 / aspect) / 2 / Math.tan(fov / 2) + size.z / 2;
+    controls.target.set(c.x, c.y * 0.9, 0);
     if (reset) {
-      const az = 0.55, el = 0.3;
+      const az = 0.55, el = 0.32;
       camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(need).add(controls.target);
     } else {
       const dir = camera.position.clone().sub(controls.target).normalize();
       camera.position.copy(controls.target).addScaledVector(dir, need);
     }
     controls.update();
-    if (usePT && pt && ptReady) pt.updateCamera();
   }
-
-  // ---- path tracer bookkeeping
-  let rasterOnly = false, ptReady = false;
-  function resetPT() {
-    ptDirty = false;
-    if (!pt || !usePT) { ptReady = false; return; }
-    try { pt.setScene(scene, camera); ptReady = true; } catch (e) { console.warn('path tracer scene failed', e); pt = null; }
-  }
-  controls.addEventListener('change', () => { if (usePT && pt && ptReady) pt.updateCamera(); });
-  $('vRender').querySelectorAll('.chip').forEach(b => b.onclick = () => setRender(b.dataset.r === 'pt'));
 
   // ---- UI
   const objEl = $('vObjects');
+  const mark = (el, b) => el.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
   OBJECTS.forEach(o => {
     const b = document.createElement('button'); b.className = 'chip'; b.textContent = o.label; b.dataset.id = o.id;
     b.onclick = () => { if (cur && cur.id === o.id) return; mark(objEl, b); show(o.id).catch(fail); };
     objEl.appendChild(b);
   });
-  const mark = (el, b) => el.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
   $('vMode').querySelectorAll('.chip').forEach(b => b.onclick = () => {
     if (!cur || mode === b.dataset.mode) return;
-    mode = b.dataset.mode; mark($('vMode'), b); applyMode(true); buildLegend(); setTimeout(() => frame(false), 820);
+    mode = b.dataset.mode; mark($('vMode'), b); applyMode(true); frame(false);
   });
 
-  function buildLiquidUI() {
-    const el = $('vLiquid'); el.innerHTML = '';
-    if (!cur.parts.some(p => p.isLiquid)) return;
-    const lab = document.createElement('span'); lab.className = 'lab'; lab.textContent = 'Liquid color';
-    el.appendChild(lab);
-    LIQUIDS.forEach((L, i) => {
-      const b = document.createElement('button'); b.className = 'sw' + (L.orig ? ' orig' : '') + (i === liquid ? ' on' : '');
-      b.title = L.name; b.setAttribute('aria-label', 'Liquid: ' + L.name);
-      if (!L.orig) b.style.background = L.hex;
-      b.onclick = () => { liquid = i; el.querySelectorAll('.sw').forEach((x, j) => x.classList.toggle('on', j === i)); setLiquid(L); };
-      el.appendChild(b);
-    });
-  }
-  function setLiquid(L) {
-    cur.parts.filter(p => p.isLiquid).forEach(p => {
-      const m = p.glass;
-      if (L.orig) { m.attenuationColor.copy(m.userData.origAtt.color); m.attenuationDistance = m.userData.origAtt.dist; }
-      else { m.attenuationColor.set(L.hex); m.attenuationDistance = ATT_DIST; }
-      m.needsUpdate = true;
-    });
-    if (mode === 'parts') { mode = 'glass'; mark($('vMode'), $('vMode').querySelector('[data-mode="glass"]')); applyMode(true); buildLegend(); return; }
-    if (usePT && pt && ptReady) pt.updateMaterials();
-  }
   function buildLegend() {
     const el = $('vLegend'); el.innerHTML = '';
-    cur.parts.forEach((p, i) => {
+    cur.parts.forEach(p => {
       const it = document.createElement('span'); it.className = 'it';
-      const key = mode === 'parts' ? `<span class="key" style="background:${PART_COLORS[i % PART_COLORS.length]}"></span>` : '';
       const mat = p.kind === 'glass' ? `${pretty(p.material)}, IoR ${p.ior.toFixed(2)}` : pretty(p.material);
-      it.innerHTML = `${key}<span>${pretty(p.name)}</span><span class="m">${mat}</span>`;
+      it.innerHTML = `<span class="key" style="background:${p.css}"></span><span>${pretty(p.name)}</span><span class="m">${mat}</span>`;
       el.appendChild(it);
     });
   }
@@ -328,49 +265,34 @@ async function start() {
     const r = box.getBoundingClientRect();
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
-    if (usePT && pt && ptReady) pt.updateCamera();
+    if (cur) frame(false);
   };
   new ResizeObserver(resize).observe(box); resize();
 
-  // ?manual (testing): no animation loop; window.__viewer.draw(n) draws n frames or samples and waits for the GPU
-  const MANUAL = new URLSearchParams(location.search).has('manual');
+  // ?manual (testing): no animation loop; window.__viewer.draw(n) draws n frames and waits for the GPU
   const gl = renderer.getContext();
   window.__viewer = {
-    draw(n = 1) {
-      controls.update();
-      for (let i = 0; i < n; i++) {
-        if (usePT && pt && ptReady && !rasterOnly) { if (ptDirty) resetPT(); pt.renderSample(); } else renderer.render(scene, camera);
-      }
-      gl.finish();
-      return usePT && pt && ptReady ? pt.samples : -1;
-    },
+    draw(n = 1) { for (let i = 0; i < n; i++) { controls.update(); renderer.render(scene, camera); } gl.finish(); return n; },
     select: id => show(id), mode: m => $('vMode').querySelector(`[data-mode="${m}"]`).click(),
+    orbit(az, el) {   // put the camera at azimuth / elevation (radians) around the target, same distance
+      const d = camera.position.distanceTo(controls.target);
+      camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(controls.target);
+      controls.update();
+    },
     busy: () => !!anim || !cur,
-    info: () => ({ scene: scene.children.map(c => c.type + ':' + c.children.length), board: board.children.map(c => c.geometry.type + JSON.stringify(c.geometry.parameters)), cam: camera.position.toArray().map(x => +x.toFixed(3)), target: controls.target.toArray().map(x => +x.toFixed(3)) }),
+    info: () => ({ cam: camera.position.toArray().map(x => +x.toFixed(3)), target: controls.target.toArray().map(x => +x.toFixed(3)),
+      parts: cur && cur.parts.map(p => `${p.name}:${p.role}:${p.css}`) }),
   };
-  let nFrames = 0;
-  if (!MANUAL) renderer.setAnimationLoop(() => {
+  let last = performance.now();
+  if (!MANUAL) renderer.setAnimationLoop(t => {
+    const dt = Math.min(0.1, (t - last) / 1000); last = t;
     if (!visible || !cur) return;
-    const tf = performance.now();
-    controls.update();
-    if (usePT && pt && ptReady && !rasterOnly) {
-      if (ptDirty) resetPT();
-      if (pt.samples < MAX_SAMPLES) pt.renderSample();
-      badge.style.display = 'block';
-      const n = Math.floor(pt.samples);
-      badge.classList.toggle('done', n >= MAX_SAMPLES);
-      badgeText.textContent = pt.isCompiling ? 'Compiling the path tracer…' : n >= MAX_SAMPLES ? `Path traced · ${n} samples` : `Path tracing · ${n} samples`;
-    } else {
-      renderer.render(scene, camera);
-      if (!usePT) { badge.style.display = 'block'; badgeText.textContent = 'Real-time preview'; badge.classList.remove('done'); }
-    }
-    if (DEBUG && nFrames++ < 6) log('frame', nFrames, (performance.now() - tf).toFixed(0) + ' ms', usePT && pt ? `samples ${pt.samples}` : '');
+    controls.update(dt);
+    renderer.render(scene, camera);
   });
 
   mark(objEl, objEl.querySelector('.chip'));
   await show(OBJECTS[0].id);
-  log('parallel shader compile:', parallelCompile);
-  if (parallelCompile && !touch && !NOPT) setRender(true);
   // warm the cache for the other objects once the first is up
   setTimeout(() => OBJECTS.slice(1).forEach(o => fetchModel(o.id).catch(() => {})), 1500);
 }
