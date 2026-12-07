@@ -21,12 +21,18 @@
       font-size: 2.6rem; font-weight: bold; line-height: 1.25;
       text-align: center; margin: 0 0 2.5rem; max-width: 960px;
     }
-    .video { width: 100%; max-width: 960px; }
-    .video video {
-      width: 100%; display: block;
-      border-radius: 10px; background: #000;
-    }
     .section { width: 100%; max-width: 960px; margin-top: 3rem; }
+    .teaser { margin-top: 0; }
+    video.clip {
+      width: 100%; height: auto; display: block;
+      border-radius: 10px; background: #131518; cursor: pointer;
+    }
+    .narrow { max-width: 640px; margin: 0 auto; }
+    h3 { font-size: 1.25rem; font-weight: bold; margin: 2rem 0 0.75rem; color: #363636; }
+    .caption {
+      margin: 0.75rem 0 0; font-size: 0.95rem; line-height: 1.6;
+      text-align: center; color: #4a4a4a;
+    }
     h2 {
       font-size: 1.75rem; font-weight: bold; line-height: 1.3;
       text-align: center; margin: 0 0 1.25rem; color: #363636;
@@ -41,7 +47,6 @@
       margin-top: 1rem; font-size: 0.95rem; line-height: 1.6;
       text-align: justify; color: #4a4a4a;
     }
-    .coming-soon { margin-top: 2.5rem; font-size: 1.25rem; color: #555e65; }
     @media (max-width: 600px) {
       h1 { font-size: 1.8rem; } h2 { font-size: 1.4rem; }
       .abstract p, figcaption { text-align: left; }
@@ -51,12 +56,13 @@
 <body>
   <h1>🍹 Glassmaker: Reconstructing Complex<br>Transparent Objects From Images</h1>
 
-  <div class="video">
-    <video controls playsinline preload="metadata">
-      <source src="./static/videos/supp_video.mp4" type="video/mp4">
-      Your browser does not support the video tag.
+  <section class="section teaser">
+    <video class="clip" data-autoplay autoplay muted loop playsinline preload="auto" width="1312" height="656"
+      poster="./static/images/posters/teaser.jpg">
+      <source src="./static/videos/teaser.mp4" type="video/mp4">
     </video>
-  </div>
+    <p class="caption">A real glass of water reconstructed by Glassmaker: re-rendered in new scenes (left) and its recovered geometry (right).</p>
+  </section>
 
   <section class="section abstract">
     <h2>Abstract</h2>
@@ -89,6 +95,59 @@
     </figure>
   </section>
 
-  <p class="coming-soon">Project page coming soon.</p>
+  <section class="section">
+    <h2>Results</h2>
+
+    <h3>Synthetic scenes</h3>
+    <video class="clip" data-autoplay muted loop playsinline preload="none" width="1920" height="1080"
+      poster="./static/images/posters/synthetic.jpg">
+      <source src="./static/videos/synthetic.mp4" type="video/mp4">
+    </video>
+    <p class="caption">Four scenes from all three object categories, on a 360&deg; orbit through the held-out test views.</p>
+
+    <h3>Real captures</h3>
+    <video class="clip" data-autoplay muted loop playsinline preload="none" width="1920" height="1080"
+      poster="./static/images/posters/real.jpg">
+      <source src="./static/videos/real.mp4" type="video/mp4">
+    </video>
+    <p class="caption">The 100 held-out photos along the hand-held capture path: sphere, glass with straw, and rabbit.</p>
+
+    <h3>More real objects</h3>
+    <video class="clip" data-autoplay muted loop playsinline preload="none" width="1920" height="932"
+      poster="./static/images/posters/more_real.jpg">
+      <source src="./static/videos/more_real.mp4" type="video/mp4">
+    </video>
+    <p class="caption">Photos of the objects (top) and their reconstructions, separated into parts and assembled (bottom).</p>
+  </section>
+
+  <section class="section">
+    <h2>Reusing the reconstructions</h2>
+    <div class="narrow">
+      <video class="clip" data-autoplay muted loop playsinline preload="none" width="800" height="800"
+        poster="./static/images/posters/reuse.jpg">
+        <source src="./static/videos/reuse.mp4" type="video/mp4">
+      </video>
+    </div>
+    <p class="caption">Placed in new environments and edited, rendered with standard path tracing.
+      The stack at the top left of each scene shows its input views.</p>
+  </section>
+
+  <script>
+    // Play each clip only while it is on screen, so a phone does not download every video at once.
+    // A tap or click pauses or resumes a clip; a clip paused that way stays paused when scrolled back to.
+    const clips = document.querySelectorAll('video[data-autoplay]');
+    clips.forEach(v => v.addEventListener('click', () => {
+      if (v.paused) { v.dataset.held = ''; v.play().catch(() => {}); } else { v.dataset.held = '1'; v.pause(); }
+    }));
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(entries => entries.forEach(e => {
+        const v = e.target;
+        if (e.isIntersecting) { if (!v.dataset.held) { v.muted = true; v.play().catch(() => {}); } } else { v.pause(); }
+      }), { threshold: 0.25 });
+      clips.forEach(v => io.observe(v));
+    } else {
+      clips.forEach(v => { v.preload = 'auto'; v.play().catch(() => {}); });
+    }
+  </script>
 </body>
 </html>
