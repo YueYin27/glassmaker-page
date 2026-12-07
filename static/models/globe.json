@@ -1,0 +1,233 @@
+{
+ "id": "globe",
+ "label": "Snow globe",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.16241148114204407,
+  0.1579519510269165,
+  0.3262110650539398
+ ],
+ "parts": [
+  {
+   "node": "p0_Cap",
+   "name": "Cap",
+   "kind": "diffuse",
+   "material": "WhitePlastic",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.9300000071525574,
+    0.9100000262260437,
+    0.8700000047683716
+   ],
+   "triangles_model": 28160,
+   "triangles_web": 20000
+  },
+  {
+   "node": "p1_Ring",
+   "name": "Ring",
+   "kind": "diffuse",
+   "material": "WhitePlastic",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.9300000071525574,
+    0.9100000262260437,
+    0.8700000047683716
+   ],
+   "triangles_model": 3840,
+   "triangles_web": 3840
+  },
+  {
+   "node": "p2_Globe",
+   "name": "Globe",
+   "kind": "glass",
+   "material": "Acrylic",
+   "ior": 1.4900000095367432,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 452394,
+   "triangles_web": 110000
+  },
+  {
+   "node": "p3_Water",
+   "name": "Water",
+   "kind": "glass",
+   "material": "Water",
+   "ior": 1.3329999446868896,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 204796,
+   "triangles_web": 60000
+  },
+  {
+   "node": "p4_Base",
+   "name": "Base",
+   "kind": "diffuse",
+   "material": "WhitePlastic",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.9300000071525574,
+    0.9100000262260437,
+    0.8700000047683716
+   ],
+   "triangles_model": 35520,
+   "triangles_web": 20000
+  },
+  {
+   "node": "p5_BracketPX",
+   "name": "BracketPX",
+   "kind": "diffuse",
+   "material": "WhitePlastic",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.9300000071525574,
+    0.9100000262260437,
+    0.8700000047683716
+   ],
+   "triangles_model": 23178,
+   "triangles_web": 20000
+  },
+  {
+   "node": "p6_BracketNX",
+   "name": "BracketNX",
+   "kind": "diffuse",
+   "material": "WhitePlastic",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.9300000071525574,
+    0.9100000262260437,
+    0.8700000047683716
+   ],
+   "triangles_model": 22870,
+   "triangles_web": 20000
+  },
+  {
+   "node": "p7_SnowFigures",
+   "name": "SnowFigures",
+   "kind": "diffuse",
+   "material": "FigurineWhite",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.8799999952316284,
+    0.8799999952316284,
+    0.8600000143051147
+   ],
+   "triangles_model": 59840,
+   "triangles_web": 20000
+  },
+  {
+   "node": "p8_RedDetails",
+   "name": "RedDetails",
+   "kind": "diffuse",
+   "material": "FigurineRed",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.699999988079071,
+    0.07999999821186066,
+    0.10000000149011612
+   ],
+   "triangles_model": 24800,
+   "triangles_web": 20000
+  },
+  {
+   "node": "p9_DarkDetails",
+   "name": "DarkDetails",
+   "kind": "diffuse",
+   "material": "FigurineDark",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.10000000149011612,
+    0.07000000029802322,
+    0.05999999865889549
+   ],
+   "triangles_model": 9920,
+   "triangles_web": 9920
+  },
+  {
+   "node": "p10_Trees",
+   "name": "Trees",
+   "kind": "diffuse",
+   "material": "FigurineGreen",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.07999999821186066,
+    0.30000001192092896,
+    0.11999999731779099
+   ],
+   "triangles_model": 9920,
+   "triangles_web": 9920
+  }
+ ],
+ "glb_bytes": 933280
+}

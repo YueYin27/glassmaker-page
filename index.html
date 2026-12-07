@@ -79,7 +79,7 @@
     .v-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
     .v-status {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
-      color: #7a7a7a; font-size: .95rem;
+      color: #7a7a7a; font-size: .95rem; max-width: 90%; text-align: center;
     }
     .v-hint { position: absolute; right: 12px; bottom: 10px; z-index: 2; pointer-events: none; color: #8a8a8a; font-size: .8rem; }
     .v-touch {
@@ -250,7 +250,7 @@
   <section class="section" id="viewer">
     <h2>Explore in 3D</h2>
     <p class="caption lead">The recovered geometry of real objects reconstructed by Glassmaker from photos, drawn semi-transparent so the inner parts show.
-      Choose <em>Parts</em> to see the pieces side by side.</p>
+      Choose <em>Layers</em> to take the glass, the liquid and the other parts apart.</p>
     <div class="v-box" id="vBox">
       <canvas id="vCanvas" tabindex="0" aria-label="3D view of the reconstructed object's geometry"></canvas>
       <div class="v-status" id="vStatus">Loading the 3D viewer&hellip;</div>
@@ -262,11 +262,11 @@
       <div class="chips" id="vObjects"></div>
       <div class="seg" id="vMode">
         <button class="chip on" data-mode="whole">Assembled</button>
-        <button class="chip" data-mode="parts">Parts</button>
+        <button class="chip" data-mode="parts">Layers</button>
       </div>
     </div>
     <div class="legend" id="vLegend"></div>
-    <p class="credit">Meshes simplified for the web (about 110k&ndash;190k triangles per object). Refractive indices are the fitted values.</p>
+    <p class="credit">Meshes simplified for the web (about 170k&ndash;315k triangles per object). Refractive indices are the fitted values.</p>
   </section>
 
   <section class="section" id="compare">
@@ -354,13 +354,15 @@
       The stack at the top left of each scene shows its input views.</p>
   </section>
 
-  <script type="importmap">
-  { "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
-  } }
+  <!-- ?v=: a new value with every change of the viewer, so no browser or CDN pairs this page with an older copy -->
+  <script type="module" src="./static/js/viewer.js?v=20261208a"></script>
+  <script>
+    // a browser that cannot run the viewer module at all never replaces the loading text: say so instead
+    addEventListener('load', () => setTimeout(() => {
+      const st = document.getElementById('vStatus');
+      if (!window.__viewerBoot && st) st.textContent = 'The 3D viewer needs a newer browser.';
+    }, 8000));
   </script>
-  <script type="module" src="./static/js/viewer.js"></script>
 
   <script>
   (() => {

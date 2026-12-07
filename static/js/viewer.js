@@ -9,12 +9,22 @@ const OBJECTS = [
   { id: 'straw', label: 'Glass with straw' },
   { id: 'wine', label: 'Wine bottle' },
   { id: 'soap', label: 'Dish soap' },
-  { id: 'rabbit', label: 'Crystal rabbit' },
+  { id: 'globe', label: 'Snow globe' },
 ];
 const BASE = './static/models/';
+// three.js as jsDelivr's ES-module bundles: the add-ons import the core by full URL, so no import map is needed
+// (Safari before 16.4 has none). One version for all, so they share one copy of the core.
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.187.0/+esm';
+const ADDON = path => `https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/${path}/+esm`;
+window.__viewerBoot = true;
+// Roles: a glass part with a refractive index under LIQUID_IOR is a liquid, any other glass part a shell (glass or
+// clear plastic); every other part is a solid (caps, labels, figures). The largest shell is the container.
+const LIQUID_IOR = 1.42;
 // opacity facing the camera / at grazing angles, per role
-const ALPHA = { container: [0.10, 0.80], liquid: [0.28, 0.85], solid: [0.55, 0.95] };
-const ORDER = { solid: 1, liquid: 2, container: 3 };   // drawn inside out
+const ALPHA = { shell: [0.10, 0.80], liquid: [0.28, 0.85], solid: [0.55, 0.95] };
+const ORDER = { solid: 1, liquid: 2, shell: 3 };   // drawn inside out
+const RANK = { shell: 1, liquid: 2, solid: 3 };    // order of the layers, after the container
+const SHELLS = ['hsl(212, 14%, 52%)', 'hsl(262, 14%, 56%)', 'hsl(172, 16%, 42%)', 'hsl(32, 18%, 48%)'];
 
 const $ = id => document.getElementById(id);
 const box = $('vBox'), canvas = $('vCanvas'), statusEl = $('vStatus');
@@ -27,26 +37,26 @@ const say = t => { statusEl.textContent = t; statusEl.style.display = t ? '' : '
 const pretty = s => s.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim()
   .replace(/ ([A-Z])([a-z])/g, (m, a, b) => ' ' + a.toLowerCase() + b).replace(/^./, c => c.toUpperCase());
 
-// hue (degrees) and saturation (0..1) of an RGB triple in 0..1
-function hueSat([r, g, b]) {
+// hue (degrees), chroma and lightness (0..1) of an RGB triple in 0..1
+function hcl([r, g, b]) {
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
-  if (d < 1e-6) return [0, 0];
-  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [(h * 60 + 360) % 360, d / mx];
+  let h = d < 1e-6 ? 0 : mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, d, (mx + mn) / 2];
 }
-// display colour of a part (CSS, used for the mesh and its legend key)
-function partColor(p, role) {
-  if (role === 'solid') {
-    const [h, s] = hueSat(p.color);
-    return s > 0.25 ? `hsl(${h.toFixed(0)}, 55%, 45%)` : 'hsl(215, 8%, 34%)';
+// display colour of a part (CSS, used for the mesh and its legend key); k: the shell's rank, the container 0
+function partColor(p, role, k = 0) {
+  if (role === 'solid') {   // its own colour if it has one, else a neutral grey (darker for dark parts)
+    const [h, c, l] = hcl(p.color);
+    if (c < 0.12) return l > 0.4 ? 'hsl(215, 8%, 36%)' : 'hsl(215, 10%, 20%)';
+    return `hsl(${h.toFixed(0)}, 60%, ${Math.min(50, Math.max(30, l * 100)).toFixed(0)}%)`;
   }
-  // the outer glass stays neutral grey, so whatever it holds shows through it
-  if (role === 'container') return 'hsl(212, 14%, 52%)';
+  // glass and plastic stay neutral grey, so whatever they hold shows through them
+  if (role === 'shell') return SHELLS[k % SHELLS.length];
   // a liquid: the hue its absorption leaves, if it has one
   const sig = p.absorption.map(x => Math.max(0, x)), mx = Math.max(...sig);
   const tinted = mx > 1e-6 && Math.min(...sig) / mx < 0.85;
   if (!tinted) return 'hsl(205, 75%, 52%)';
-  const [h] = hueSat(sig.map(x => Math.exp(-2.2 * x / mx)));
+  const [h] = hcl(sig.map(x => Math.exp(-2.2 * x / mx)));
   return `hsl(${h.toFixed(0)}, 75%, 48%)`;
 }
 
@@ -58,14 +68,15 @@ near.observe(box);
 
 function fail(e) {
   console.error(e);
-  say('The 3D viewer could not start in this browser.');
+  const why = String((e && e.message) || e || '').slice(0, 140);
+  say('The 3D viewer could not start in this browser' + (why ? ` (${why}).` : '.'));
 }
 
 async function start() {
-  const THREE = await import('three');
-  const [{ OrbitControls }, { GLTFLoader }, { DRACOLoader }] = await Promise.all([
-    import('three/addons/controls/OrbitControls.js'), import('three/addons/loaders/GLTFLoader.js'),
-    import('three/addons/loaders/DRACOLoader.js')]);
+  if (!document.createElement('canvas').getContext('webgl2')) throw new Error('WebGL 2 is not available');
+  const [THREE, { OrbitControls }, { GLTFLoader }, { DRACOLoader }] = await Promise.all([
+    import(THREE_URL), import(ADDON('controls/OrbitControls.js')), import(ADDON('loaders/GLTFLoader.js')),
+    import(ADDON('loaders/DRACOLoader.js'))]);
 
   // ---- renderer, camera, controls
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -153,11 +164,12 @@ async function start() {
     group.position.set(0, 0, 0); group.scale.setScalar(1); group.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(group), s = 1 / (bb.max.y - bb.min.y);
     group.scale.setScalar(s); group.position.y = -bb.min.y * s;
-    const glassParts = parts.filter(p => p.kind === 'glass');
-    const container = glassParts.reduce((a, b) => (!a || b.triangles_web > a.triangles_web ? b : a), null);
+    parts.forEach(p => { p.role = p.kind !== 'glass' ? 'solid' : p.ior < LIQUID_IOR ? 'liquid' : 'shell'; });
+    const bigger = (a, b) => (!a || b.triangles_web > a.triangles_web ? b : a);
+    const shells = parts.filter(p => p.role === 'shell').sort((a, b) => b.triangles_web - a.triangles_web);
+    const container = shells[0] || parts.filter(p => p.kind === 'glass').reduce(bigger, null);
     parts.forEach((p, i) => {
-      p.role = p.kind !== 'glass' ? 'solid' : p === container ? 'container' : 'liquid';
-      p.css = partColor(p, p.role);
+      p.css = partColor(p, p.role, Math.max(0, shells.indexOf(p)));
       const key = `${id}:${i}`;
       if (!mats.has(key)) mats.set(key, xray(p.css, ALPHA[p.role]));
       p.meshes.forEach(m => { m.material = mats.get(key); m.renderOrder = ORDER[p.role]; });
@@ -172,16 +184,23 @@ async function start() {
     say(''); log('shown', id, parts.map(p => `${p.name}:${p.role}:${p.css}`).join(' '));
   }
 
-  // parts view: the container stays, every other part moves to its right, in a row, standing on the ground
+  // layers view: each glass shell and each liquid on its own, every other part together (so a figure stays on its
+  // base); the container stays, the other layers stand in a row to its right, on the ground
   function layoutTargets() {
     const { parts, container } = cur;
     const off = parts.map(() => new THREE.Vector3());
     if (mode !== 'parts' || parts.length < 2) return off;
     const ref = container || parts[0];
+    const layers = parts.filter(p => p !== ref && p.role !== 'solid')
+      .sort((a, b) => RANK[a.role] - RANK[b.role]).map(p => [p]);
+    const solids = parts.filter(p => p !== ref && p.role === 'solid');
+    if (solids.length) layers.push(solids);
+    off[parts.indexOf(ref)].y = -ref.box.min.y;   // (a globe sits high in its stand)
     let x = ref.box.max.x + 0.12;
-    parts.forEach((p, i) => {
-      if (p === ref) return;
-      off[i].x = x - p.box.min.x; off[i].y = -p.box.min.y; x += (p.box.max.x - p.box.min.x) + 0.12;
+    layers.forEach(L => {
+      const b = new THREE.Box3(); L.forEach(p => b.union(p.box));
+      L.forEach(p => { const o = off[parts.indexOf(p)]; o.x = x - b.min.x; o.y = -b.min.y; });
+      x += (b.max.x - b.min.x) + 0.12;
     });
     const shift = -(ref.box.min.x + (x - 0.12 - ref.box.min.x) / 2);
     off.forEach(o => { o.x += shift; });
@@ -237,12 +256,20 @@ async function start() {
     mode = b.dataset.mode; mark($('vMode'), b); applyMode(true); frame(false);
   });
 
+  // one entry per colour and material: parts that share both are listed together
   function buildLegend() {
     const el = $('vLegend'); el.innerHTML = '';
+    const rows = new Map();
     cur.parts.forEach(p => {
-      const it = document.createElement('span'); it.className = 'it';
       const mat = p.kind === 'glass' ? `${pretty(p.material)}, IoR ${p.ior.toFixed(2)}` : pretty(p.material);
-      it.innerHTML = `<span class="key" style="background:${p.css}"></span><span>${pretty(p.name)}</span><span class="m">${mat}</span>`;
+      const k = p.css + '|' + mat;
+      if (!rows.has(k)) rows.set(k, { css: p.css, mat, names: [] });
+      rows.get(k).names.push(pretty(p.name));
+    });
+    rows.forEach(r => {
+      const it = document.createElement('span'); it.className = 'it';
+      const names = r.names.map((n, i) => i ? n.toLowerCase() : n).join(', ');
+      it.innerHTML = `<span class="key" style="background:${r.css}"></span><span>${names}</span><span class="m">${r.mat}</span>`;
       el.appendChild(it);
     });
   }
