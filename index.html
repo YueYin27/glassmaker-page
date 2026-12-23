@@ -27,8 +27,16 @@
     h1 {
       font-family: 'Castoro', Georgia, serif;
       font-size: 2.6rem; font-weight: bold; line-height: 1.25;
-      text-align: center; margin: 0 0 2.5rem; max-width: 960px;
+      text-align: center; margin: 0 0 1rem; max-width: 960px;
     }
+    .authors { text-align: center; margin: 0 0 2.5rem; }
+    .authors .names {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 2rem;
+      font-size: 1.25rem;
+    }
+    .authors .names a { text-decoration: none; }
+    .authors .names a:hover { text-decoration: underline; }
+    .authors .affil { margin-top: .4rem; font-size: 1.05rem; color: #4a4a4a; }
     .section { width: 100%; max-width: 960px; margin-top: 3rem; }
     .teaser { margin-top: 0; }
     video.clip {
@@ -181,6 +189,13 @@
 </head>
 <body>
   <h1>🍹 Glassmaker: Reconstructing Complex<br>Transparent Objects From Images</h1>
+  <div class="authors">
+    <div class="names">
+      <a href="https://yueyin27.github.io/" target="_blank" rel="noopener">Yue Yin</a>
+      <a href="https://sites.google.com/view/djcampbell" target="_blank" rel="noopener">Dylan Campbell</a>
+    </div>
+    <div class="affil">Australian National University</div>
+  </div>
 
   <section class="section teaser">
     <video class="clip" data-autoplay autoplay muted loop playsinline preload="auto" width="1312" height="656"
