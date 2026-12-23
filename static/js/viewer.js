@@ -2,14 +2,17 @@
 // (more opaque where a surface turns away from the camera, like an x-ray), so the inner parts show through.
 // Each model is a Draco GLB (one mesh per part) plus a JSON sidecar with the part's fitted material:
 // kind (glass / diffuse / metal), refractive index, colour, and absorption per model unit.
-// No lighting simulation: plain shading with a light that follows the camera. three.js loads only when the
-// viewer comes near the screen.
+// No lighting simulation: plain shading with a light that follows the camera.
+// The viewer lives in the teaser's geometry tile (hidden until "Rotate in 3D"): three.js loads when the reader reaches for
+// that button (window.__viewerStart) or the viewer comes on screen, and window.__viewer.pose() puts the camera at a
+// capture view, so the shape turns from exactly where the paused clips stopped.
 
 const OBJECTS = [
   { id: 'straw', label: 'Glass with straw' },
   { id: 'wine', label: 'Wine bottle' },
-  { id: 'soap', label: 'Dish soap' },
-  { id: 'globe', label: 'Snow globe' },
+  { id: 'perfume', label: 'Perfume' },
+  { id: 'shaker', label: 'Cocktail shaker' },
+  { id: 'bulb', label: 'Bulb bottle' },
 ];
 const BASE = './static/models/';
 // three.js as jsDelivr's ES-module bundles: the add-ons import the core by full URL, so no import map is needed
@@ -65,6 +68,7 @@ const near = new IntersectionObserver(es => {
   if (!started && es.some(e => e.isIntersecting)) { started = true; near.disconnect(); start().catch(fail); }
 }, { rootMargin: '400px 0px' });
 near.observe(box);
+window.__viewerStart = () => { if (!started) { started = true; near.disconnect(); start().catch(fail); } };
 
 function fail(e) {
   console.error(e);
@@ -90,7 +94,7 @@ async function start() {
   head.position.set(0.6, 1.0, 0.4); camera.add(head); camera.add(head.target); head.target.position.set(0, 0, -1);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
-  controls.minDistance = 0.6; controls.maxDistance = 6; controls.maxPolarAngle = Math.PI * 0.85;
+  controls.minDistance = 0.15; controls.maxDistance = 6;   // (capture cameras stand about 0.5 from the object) controls.maxPolarAngle = Math.PI * 0.85;
   controls.autoRotate = !still && !MANUAL; controls.autoRotateSpeed = 1.2;
   controls.addEventListener('start', () => { controls.autoRotate = false; });   // the reader takes over
 
@@ -137,7 +141,7 @@ async function start() {
   }
 
   // ---- state
-  let cur = null, mode = 'whole', token = 0, anim = null;
+  let cur = null, mode = 'whole', token = 0, anim = null, posed = false;   // posed: at a capture view, which a resize keeps
   const cache = new Map(), mats = new Map();
 
   async function fetchModel(id) {
@@ -146,7 +150,7 @@ async function start() {
   }
 
   async function show(id) {
-    const my = ++token;
+    const my = ++token; posed = false;
     say('Loading the model…');
     const [gltf, meta] = await fetchModel(id);
     if (my !== token) return;
@@ -244,16 +248,16 @@ async function start() {
   }
 
   // ---- UI
-  const objEl = $('vObjects');
+  const objEl = $('vObjects');   // (none on the page: the teaser's object buttons choose, through window.__viewer.select)
   const mark = (el, b) => el.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
-  OBJECTS.forEach(o => {
+  if (objEl) OBJECTS.forEach(o => {
     const b = document.createElement('button'); b.className = 'chip'; b.textContent = o.label; b.dataset.id = o.id;
     b.onclick = () => { if (cur && cur.id === o.id) return; mark(objEl, b); show(o.id).catch(fail); };
     objEl.appendChild(b);
   });
   $('vMode').querySelectorAll('.chip').forEach(b => b.onclick = () => {
     if (!cur || mode === b.dataset.mode) return;
-    mode = b.dataset.mode; mark($('vMode'), b); applyMode(true); frame(false);
+    mode = b.dataset.mode; mark($('vMode'), b); applyMode(true); posed = false; frame(false);
   });
 
   // one entry per colour and material: parts that share both are listed together
@@ -290,9 +294,10 @@ async function start() {
   })).observe(box);
   const resize = () => {
     const r = box.getBoundingClientRect();
+    if (!r.width || !r.height) return;   // hidden
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
-    if (cur) frame(false);
+    if (cur && !posed) frame(false);
   };
   new ResizeObserver(resize).observe(box); resize();
 
@@ -300,7 +305,23 @@ async function start() {
   const gl = renderer.getContext();
   window.__viewer = {
     draw(n = 1) { for (let i = 0; i < n; i++) { controls.update(); renderer.render(scene, camera); } gl.finish(); return n; },
-    select: id => show(id), mode: m => $('vMode').querySelector(`[data-mode="${m}"]`).click(),
+    select: id => show(id), current: () => cur && cur.id, mode: m => $('vMode').querySelector(`[data-mode="${m}"]`).click(),
+    // put the camera at a capture view, assembled: c2w = 16 numbers (row major, OpenGL axes) in the capture frame;
+    // k = model units per capture unit (0.1); shift = the move the GLB export applied in the model's z-up frame
+    // (footprint centred, lowest point at 0); fovy in degrees
+    pose(c2w, fovy, shift, k = 1) {
+      if (mode !== 'whole') { mode = 'whole'; mark($('vMode'), $('vMode').querySelector('[data-mode="whole"]')); applyMode(false); }
+      const Y = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);   // z-up -> y-up, as the glTF export
+      cur.group.updateMatrixWorld(true);
+      const W = cur.group.matrixWorld.clone().multiply(Y).multiply(new THREE.Matrix4().makeTranslation(shift[0], shift[1], shift[2]))
+        .multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().set(...c2w));
+      const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); W.decompose(p, q, s);
+      camera.position.copy(p); camera.quaternion.copy(q); camera.fov = fovy; camera.updateProjectionMatrix();
+      const c = new THREE.Box3().setFromObject(cur.group).getCenter(new THREE.Vector3());   // orbit about the object, at the view's depth
+      controls.target.copy(p).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(q), p.distanceTo(c));
+      controls.autoRotate = false; posed = true;
+      if (MANUAL) this.draw();
+    },
     orbit(az, el) {   // put the camera at azimuth / elevation (radians) around the target, same distance
       const d = camera.position.distanceTo(controls.target);
       camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(controls.target);
@@ -318,8 +339,9 @@ async function start() {
     renderer.render(scene, camera);
   });
 
-  mark(objEl, objEl.querySelector('.chip'));
-  await show(OBJECTS[0].id);
+  const first = window.__teaserObj || OBJECTS[0].id;   // the object the teaser shows
+  if (objEl) mark(objEl, objEl.querySelector(`[data-id="${first}"]`));
+  await show(first);
   // warm the cache for the other objects once the first is up
-  setTimeout(() => OBJECTS.slice(1).forEach(o => fetchModel(o.id).catch(() => {})), 1500);
+  setTimeout(() => OBJECTS.filter(o => o.id !== first).forEach(o => fetchModel(o.id).catch(() => {})), 1500);
 }

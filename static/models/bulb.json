@@ -1,0 +1,94 @@
+{
+ "id": "bulb",
+ "label": "Bulb",
+ "source": "/home/projects/u7535192/projects/glassmith/runs/v9f24nk/real_lookout_deck_bulb/c_opq/c2/c5_fullv/denoised",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.11521650850772858,
+  0.11532507836818695,
+  0.23996397852897644
+ ],
+ "parts": [
+  {
+   "node": "p0_Bottle",
+   "name": "Bottle",
+   "kind": "glass",
+   "material": "SodaLimeGlass",
+   "ior": 1.5199999809265137,
+   "roughness": 0.0,
+   "absorption": [
+    54.564615753871124,
+    9.253765527353611,
+    7.653767053232517
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 391248,
+   "triangles_web": 110000
+  },
+  {
+   "node": "p1_Water",
+   "name": "Water",
+   "kind": "glass",
+   "material": "Water",
+   "ior": 1.3329999446868896,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 155862,
+   "triangles_web": 60000
+  },
+  {
+   "node": "p2_Label",
+   "name": "Label",
+   "kind": "diffuse",
+   "material": "LabelPrint",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.9300000071525574,
+    0.9300000071525574,
+    0.9300000071525574
+   ],
+   "triangles_model": 2960,
+   "triangles_web": 2940
+  },
+  {
+   "node": "p3_Cap",
+   "name": "Cap",
+   "kind": "metal",
+   "material": "CapMetal",
+   "ior": 1.5,
+   "roughness": 0.25,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.75,
+    0.75,
+    0.7599999904632568
+   ],
+   "triangles_model": 18048,
+   "triangles_web": 18048
+  }
+ ],
+ "glb_bytes": 563672
+}

@@ -1,0 +1,114 @@
+{
+ "id": "perfume",
+ "label": "Perfume",
+ "source": "/home/projects/u7535192/projects/glassmith/runs/v9f24nk/real_living_room_perfume/c_opq/c2/c4_integ/denoised",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.12168736755847931,
+  0.09299769997596741,
+  0.21242853999137878
+ ],
+ "parts": [
+  {
+   "node": "p0_Cap",
+   "name": "Cap",
+   "kind": "metal",
+   "material": "chrome cap",
+   "ior": 1.5,
+   "roughness": 0.05999999865889549,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.960026228311663,
+    0.9431242507553377,
+    0.8629109547303915
+   ],
+   "triangles_model": 12096,
+   "triangles_web": 12096
+  },
+  {
+   "node": "p1_Label",
+   "name": "Label",
+   "kind": "diffuse",
+   "material": "label print",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 2104,
+   "triangles_web": 2104
+  },
+  {
+   "node": "p2_DipTube",
+   "name": "DipTube",
+   "kind": "diffuse",
+   "material": "dip tube plastic",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 3344,
+   "triangles_web": 3344
+  },
+  {
+   "node": "p3_Bottle",
+   "name": "Bottle",
+   "kind": "glass",
+   "material": "soda-lime glass",
+   "ior": 1.58,
+   "roughness": 0.0,
+   "absorption": [
+    -0.0,
+    -0.0,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 267456,
+   "triangles_web": 110000
+  },
+  {
+   "node": "p4_Perfume",
+   "name": "Perfume",
+   "kind": "glass",
+   "material": "perfume (ethanol-water)",
+   "ior": 1.33,
+   "roughness": 0.0,
+   "absorption": [
+    0.508174820746271,
+    -0.0,
+    8.425154909458307
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 117888,
+   "triangles_web": 60000
+  }
+ ],
+ "glb_bytes": 488168
+}

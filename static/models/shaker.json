@@ -1,0 +1,114 @@
+{
+ "id": "shaker",
+ "label": "Cocktail shaker",
+ "source": "/home/projects/u7535192/projects/glassmith/runs/v9f24nk/real_puzzle_table_cocktail_shaker/c_opq/c2/c5_fullv/denoised",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.1186477392911911,
+  0.11865746229887009,
+  0.314021497964859
+ ],
+ "parts": [
+  {
+   "node": "p0_Tumbler",
+   "name": "Tumbler",
+   "kind": "glass",
+   "material": "Plastic_SAN",
+   "ior": 1.5700000524520874,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 443072,
+   "triangles_web": 110000
+  },
+  {
+   "node": "p1_Water",
+   "name": "Water",
+   "kind": "glass",
+   "material": "Water",
+   "ior": 1.3329999446868896,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 236026,
+   "triangles_web": 60000
+  },
+  {
+   "node": "p2_Lid",
+   "name": "Lid",
+   "kind": "glass",
+   "material": "Plastic_SAN",
+   "ior": 1.5700000524520874,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 191380,
+   "triangles_web": 60000
+  },
+  {
+   "node": "p3_Cap",
+   "name": "Cap",
+   "kind": "glass",
+   "material": "Plastic_SAN",
+   "ior": 1.5700000524520874,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 122248,
+   "triangles_web": 60000
+  },
+  {
+   "node": "p4_PrintLayer",
+   "name": "PrintLayer",
+   "kind": "diffuse",
+   "material": "PrintLayerInk",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 214669,
+   "triangles_web": 19999
+  }
+ ],
+ "glb_bytes": 917564
+}

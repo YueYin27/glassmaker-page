@@ -105,8 +105,31 @@
 
     .section { width: 100%; max-width: 960px; margin-top: 3rem; }
     .teaser { margin-top: 0; }
-    /* the teaser caption keeps to one line, shrinking on narrow screens; below 11px it wraps into two even lines instead */
-    .teaser .caption { font-size: max(11px, min(.95rem, calc((100vw - 2.5rem) / 57))); text-wrap: balance; }
+    /* the teaser caption keeps to one line, shrinking on narrow screens; below 13px it wraps into two even lines instead */
+    .teaser > .caption { font-size: max(13px, min(.95rem, calc((100vw - 2.5rem) / 57))); text-wrap: balance; }
+    /* teaser: three clips along one object's held-out capture views (photo, Glassmaker's render, geometry), kept in step;
+       "Rotate in 3D" pauses them and turns the geometry tile into the 3D viewer at the same view */
+    .tri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .tile { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #131518; }
+    .tile.geo { background: #eef0f3; }
+    .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
+    .tile [hidden] { display: none !important; }
+    .tile .tag { z-index: 4; }
+    .tile .v-box { position: absolute; inset: 0; aspect-ratio: auto; border: 0; border-radius: 0; }
+    .tile .v-touch { align-items: center; padding: 0; }
+    .pill {
+      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5;
+      display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap;
+      font: inherit; font-size: .9rem; font-weight: bold; cursor: pointer; padding: .45rem .95rem; border-radius: 999px;
+      border: 0; background: #363636; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.25);
+    }
+    .pill:hover { background: #1f1f1f; }
+    .pill:focus-visible { outline: 3px solid #3273dc; outline-offset: 2px; }
+    .pill svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .t-objs { justify-content: center; margin-top: .9rem; }
+    .t-3d .v-row { justify-content: center; }
+    .t-3d .legend { justify-content: center; }
+    .t-3d .credit { text-align: center; margin-top: .6rem; }
     video.clip {
       width: 100%; height: auto; display: block;
       border-radius: 10px; background: #131518; cursor: pointer;
@@ -265,8 +288,8 @@
       .authors, .affil-logo { font-size: 1.05rem; }   /* in step with the smaller two-line title */
       .affil-logo img { height: 3.2em; }
       .tag { font-size: .74rem; top: 6px; } .tag.l { left: 6px; } .tag.r { right: 6px; }
-      .v-box { aspect-ratio: 1 / 1; }
-      .v-hint { display: none; }
+      .tri { grid-template-columns: 1fr 1fr; gap: 6px; }
+      .tile.geo { grid-column: 1 / -1; }   /* photo and render side by side, the geometry full width under them */
     }
   </style>
 </head>
@@ -287,11 +310,44 @@
   </div>
 
   <section class="section teaser">
-    <video class="clip" data-autoplay autoplay muted loop playsinline preload="auto" width="1312" height="656"
-      poster="./static/images/posters/teaser.jpg">
-      <source src="./static/videos/teaser.mp4" type="video/mp4">
-    </video>
-    <p class="caption">A real glass of water reconstructed by Glassmaker: re&#8209;rendered in new scenes (left) and its recovered geometry (right).</p>
+    <div class="tri" id="tri">
+      <div class="tile"><video data-t="photo" muted loop playsinline preload="auto" width="640" height="640"
+        poster="./static/images/posters/teaser/straw_photo.jpg" src="./static/videos/teaser/straw_photo.mp4"></video><span class="tag l">Photo</span></div>
+      <div class="tile"><video data-t="ours" muted loop playsinline preload="auto" width="640" height="640"
+        poster="./static/images/posters/teaser/straw_ours.jpg" src="./static/videos/teaser/straw_ours.mp4"></video><span class="tag l">Glassmaker</span></div>
+      <div class="tile geo">
+        <video data-t="geom" muted loop playsinline preload="auto" width="640" height="640"
+          poster="./static/images/posters/teaser/straw_geom.jpg" src="./static/videos/teaser/straw_geom.mp4"></video>
+        <div class="v-box" id="vBox" hidden>
+          <canvas id="vCanvas" tabindex="0" aria-label="3D view of the recovered geometry"></canvas>
+          <div class="v-status" id="vStatus">Loading the 3D viewer&hellip;</div>
+          <button class="v-touch" id="vTouch"><span>Tap to rotate</span></button>
+          <button class="chip on v-done" id="vDone">Done</button>
+        </div>
+        <span class="tag l">Geometry</span>
+        <button class="pill" id="tTurn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4.5h-4.5"/></svg>Rotate in 3D</button>
+        <button class="pill" id="tBack" hidden>Back to video</button>
+      </div>
+    </div>
+    <div class="chips t-objs" id="tObjects" role="group" aria-label="Choose the object">
+      <button class="chip on" data-id="straw" aria-pressed="true">Glass with straw</button>
+      <button class="chip" data-id="wine" aria-pressed="false">Wine bottle</button>
+      <button class="chip" data-id="perfume" aria-pressed="false">Perfume</button>
+      <button class="chip" data-id="shaker" aria-pressed="false">Cocktail shaker</button>
+      <button class="chip" data-id="bulb" aria-pressed="false">Bulb bottle</button>
+    </div>
+    <div class="t-3d" id="t3d" hidden>
+      <div class="v-row">
+        <div class="seg" id="vMode">
+          <button class="chip on" data-mode="whole">Assembled</button>
+          <button class="chip" data-mode="parts">Layers</button>
+        </div>
+      </div>
+      <div class="legend" id="vLegend"></div>
+      <p class="credit">Drag to turn the shape, scroll or pinch to zoom. <em>Layers</em> takes the parts apart.
+        Meshes are simplified for the web; refractive indices are the fitted values.</p>
+    </div>
+    <p class="caption">Real objects reconstructed by Glassmaker: a held&#8209;out photo, our render from the same view, and the recovered geometry.</p>
   </section>
 
   <section class="section abstract">
@@ -352,28 +408,6 @@
       <source src="./static/videos/more_real.mp4" type="video/mp4">
     </video>
     <p class="caption">Photos of the objects (top) and their reconstructions, separated into parts and assembled (bottom).</p>
-  </section>
-
-  <section class="section" id="viewer">
-    <h2>Explore in 3D</h2>
-    <p class="caption lead">The recovered geometry of real objects reconstructed by Glassmaker from photos, drawn semi-transparent so the inner parts show.
-      Choose <em>Layers</em> to take the glass, the liquid and the other parts apart.</p>
-    <div class="v-box" id="vBox">
-      <canvas id="vCanvas" tabindex="0" aria-label="3D view of the reconstructed object's geometry"></canvas>
-      <div class="v-status" id="vStatus">Loading the 3D viewer&hellip;</div>
-      <div class="v-hint">Drag to rotate &middot; scroll to zoom</div>
-      <button class="v-touch" id="vTouch"><span>Tap to rotate</span></button>
-      <button class="chip on v-done" id="vDone">Done</button>
-    </div>
-    <div class="v-row">
-      <div class="chips" id="vObjects"></div>
-      <div class="seg" id="vMode">
-        <button class="chip on" data-mode="whole">Assembled</button>
-        <button class="chip" data-mode="parts">Layers</button>
-      </div>
-    </div>
-    <div class="legend" id="vLegend"></div>
-    <p class="credit">Meshes simplified for the web (about 170k&ndash;315k triangles per object). Refractive indices are the fitted values.</p>
   </section>
 
   <section class="section" id="compare">
@@ -462,13 +496,107 @@
   </section>
 
   <!-- ?v=: a new value with every change of the viewer, so no browser or CDN pairs this page with an older copy -->
-  <script type="module" src="./static/js/viewer.js?v=20261208a"></script>
+  <script type="module" src="./static/js/viewer.js?v=20261224a"></script>
   <script>
     // a browser that cannot run the viewer module at all never replaces the loading text: say so instead
     addEventListener('load', () => setTimeout(() => {
       const st = document.getElementById('vStatus');
       if (!window.__viewerBoot && st) st.textContent = 'The 3D viewer needs a newer browser.';
     }, 8000));
+  </script>
+
+  <script>
+  // ---- teaser: the three clips of one object play in step (the photo leads). Each capture view is held for 2 frames and
+  // crossfaded into the next over 1, at 24 fps, so view k starts at frame 3k. "Rotate in 3D" pauses the clips on the current
+  // view and shows the 3D viewer in the geometry tile, posed with that photo's camera (<id>_cams.json).
+  (() => {
+    const $ = id => document.getElementById(id);
+    const VID = './static/videos/teaser/', POSTER = './static/images/posters/teaser/', MODELS = './static/models/';
+    const FPS = 24, PER = 3;
+    const vids = ['photo', 'ours', 'geom'].map(k => document.querySelector(`video[data-t="${k}"]`));
+    const lead = vids[0], geoVid = vids[2], turn = $('tTurn'), back = $('tBack'), box = $('vBox'), t3d = $('t3d');
+    let obj = 'straw', live = false, held = false, onScreen = true, liveK = 0, ticket = 0;
+    window.__teaserObj = obj;
+    const cams = {}, camsOf = id => (cams[id] = cams[id] || fetch(`${MODELS}${id}_cams.json`).then(r => r.json()));
+    camsOf(obj).catch(() => {});
+
+    // followers: a small lag is taken up by playing slightly faster or slower; a big one (a loop, a stall) by one seek
+    const sync = () => vids.slice(1).forEach(v => {
+      if (v.seeking || v.readyState < 2) return;
+      const d = lead.currentTime - v.currentTime;
+      if (Math.abs(d) > 0.5) { v.playbackRate = 1; v.currentTime = Math.min(v.duration || 1e9, lead.currentTime + (lead.paused ? 0 : 0.15)); }
+      else v.playbackRate = Math.abs(d) < 0.03 ? 1 : 1 + Math.max(-0.3, Math.min(0.3, d * 2));
+    });
+    const playAll = () => { if (!live && !held && onScreen) vids.forEach(v => v.play().catch(() => {})); };
+    const pauseAll = () => vids.forEach(v => { v.pause(); v.playbackRate = 1; });
+    const atView = k => (PER * k + 0.5) / FPS;
+    // in 3D, a clip that is still loading is put (and kept) at the paused view as its data arrives
+    const holdAt = (v, at, id) => {
+      const go = () => { if (live && obj === id && Math.abs(v.currentTime - at) > 0.02) v.currentTime = at; };
+      ['loadedmetadata', 'loadeddata', 'canplay'].forEach(ev => v.addEventListener(ev, go, { once: true }));
+      go();
+    };
+    lead.addEventListener('seeked', sync);
+    setInterval(() => { if (!lead.paused) sync(); }, 200);
+    // play while on screen; a click on a clip pauses or resumes all three
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => {
+      onScreen = e.isIntersecting; if (onScreen) playAll(); else if (!live) pauseAll();
+    }), { threshold: 0.25 }).observe($('tri'));
+    else playAll();
+    vids.forEach(v => v.addEventListener('click', () => {
+      if (live) return;
+      held = !lead.paused; if (held) pauseAll(); else playAll();
+    }));
+
+    // 3D: start three.js as soon as the reader reaches for the button
+    const warm = () => window.__viewerStart && window.__viewerStart();
+    ['pointerenter', 'focus', 'touchstart'].forEach(ev => turn.addEventListener(ev, warm, { once: true, passive: true }));
+    const viewer = () => new Promise(res => {
+      warm();
+      const t = setInterval(() => { const v = window.__viewer; if (v && !v.busy()) { clearInterval(t); res(v); } }, 100);
+    });
+    const frames = n => new Promise(res => { const f = k => (k ? requestAnimationFrame(() => f(k - 1)) : res()); f(n); });
+    async function poseAt(k) {
+      const my = ++ticket, id = obj;
+      const [c, v] = await Promise.all([camsOf(id), viewer()]);
+      if (my !== ticket) return;
+      if (v.current() !== id) { await v.select(id); if (my !== ticket) return; }
+      await frames(2); if (my !== ticket) return;
+      v.pose(c.cams[Math.min(k, c.cams.length - 1)], c.fovy, c.shift, c.k);
+      const tap = $('vTouch');   // touch screens: the reader already asked to turn it
+      if (tap && getComputedStyle(tap).display !== 'none') tap.click();
+    }
+    turn.onclick = async () => {
+      const c = await camsOf(obj);
+      liveK = Math.min(c.cams.length - 1, Math.floor(Math.round(lead.currentTime * FPS) / PER));
+      live = true; pauseAll(); vids.forEach(v => { v.currentTime = atView(liveK); });
+      geoVid.hidden = true; turn.hidden = true; box.hidden = false; back.hidden = false; t3d.hidden = false;
+      back.focus({ preventScroll: true });
+      poseAt(liveK);
+    };
+    back.onclick = () => {
+      live = false; ticket++;
+      box.hidden = true; t3d.hidden = true; back.hidden = true; geoVid.hidden = false; turn.hidden = false;
+      turn.focus({ preventScroll: true });
+      held = false; playAll();
+    };
+
+    // objects: new clips (and, in 3D, the new model at the same view)
+    const chips = [...$('tObjects').querySelectorAll('.chip')];
+    chips.forEach(b => b.onclick = async () => {
+      const id = b.dataset.id; if (id === obj) return;
+      chips.forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+      obj = window.__teaserObj = id;
+      const c = await camsOf(id).catch(() => null); if (obj !== id) return;
+      const k = c ? Math.min(liveK, c.cams.length - 1) : 0;
+      vids.forEach(v => {
+        const t = v.dataset.t;
+        v.poster = `${POSTER}${id}_${t}.jpg`; v.src = `${VID}${id}_${t}.mp4`;
+        if (live) holdAt(v, atView(k), id);
+      });
+      if (live) { liveK = k; poseAt(k); } else { held = false; playAll(); }
+    });
+  })();
   </script>
 
   <script>
