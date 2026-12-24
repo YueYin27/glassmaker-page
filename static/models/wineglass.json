@@ -1,0 +1,54 @@
+{
+ "id": "wineglass",
+ "label": "Wine glass",
+ "source": "/home/projects/u7535192/projects/glassmith/scratch/site_shot/teaser_s/hf/x/home/projects/u7535192/projects/glassmith/runs/v9froom/wine_glass_sphere/c_bs2/c2/c5_fullv/denoised",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.14786666631698608,
+  0.14786678552627563,
+  0.3462151288986206
+ ],
+ "parts": [
+  {
+   "node": "p0_Glass",
+   "name": "Glass",
+   "kind": "glass",
+   "material": "SodaLimeGlass",
+   "ior": 1.47,
+   "roughness": 0.0,
+   "absorption": [
+    4.253763039877677,
+    4.253763039877677,
+    4.253763039877677
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 650396,
+   "triangles_web": 110000
+  },
+  {
+   "node": "p1_Wine",
+   "name": "Wine",
+   "kind": "glass",
+   "material": "RedWine",
+   "ior": 1.3595,
+   "roughness": 0.0,
+   "absorption": [
+    7.672414851532324,
+    95.37321800900156,
+    88.7252468768326
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 171784,
+   "triangles_web": 60000
+  }
+ ],
+ "glb_bytes": 501496
+}

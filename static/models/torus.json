@@ -1,0 +1,34 @@
+{
+ "id": "torus",
+ "label": "Torus",
+ "source": "/home/projects/u7535192/projects/glassmith/scratch/site_shot/teaser_s/hf/x/home/projects/u7535192/projects/glassmith/runs/v9froom/torus_sphere/c_bs2/c2/c5_fullv/denoised",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.322855144739151,
+  0.3342020511627197,
+  0.16401836276054382
+ ],
+ "parts": [
+  {
+   "node": "p0_Torus",
+   "name": "Torus",
+   "kind": "glass",
+   "material": "ClearGlass",
+   "ior": 1.4954234159498467,
+   "roughness": 0.0,
+   "absorption": [
+    1.2122997185069546,
+    1.2122997185069546,
+    1.2122997185069546
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 667240,
+   "triangles_web": 110000
+  }
+ ],
+ "glb_bytes": 306420
+}

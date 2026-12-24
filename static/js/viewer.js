@@ -1,18 +1,23 @@
-// Interactive 3D viewer: the recovered geometry of real objects reconstructed by Glassmaker, drawn semi-transparent
+// Interactive 3D viewer: the recovered geometry of real and synthetic objects reconstructed by Glassmaker, drawn semi-transparent
 // (more opaque where a surface turns away from the camera, like an x-ray), so the inner parts show through.
 // Each model is a Draco GLB (one mesh per part) plus a JSON sidecar with the part's fitted material:
 // kind (glass / diffuse / metal), refractive index, colour, and absorption per model unit.
 // No lighting simulation: plain shading with a light that follows the camera.
-// three.js loads when the viewer comes near the screen. Each object opens at the camera of one held-out photo (the one
-// the teaser shows, <id>_cams.json), with that photo in a corner of the viewer; a click on it returns to that view.
+// three.js loads when the viewer comes near the screen. Each object opens at the camera of one held-out view (the one
+// the teaser shows, <id>_cams.json: a photo, or a synthetic scene's ground truth), with that image in a corner of the
+// viewer; a click on it returns to that view.
 // The shape turns only when the reader turns it.
 
 const OBJECTS = [
-  { id: 'straw', label: 'Glass with straw', view: 94 },   // view: the held-out capture view it opens at
-  { id: 'wine', label: 'Wine bottle', view: 93 },
-  { id: 'perfume', label: 'Perfume', view: 83 },
-  { id: 'shaker', label: 'Cocktail shaker', view: 67 },
-  { id: 'bulb', label: 'Bulb bottle', view: 84 },
+  { id: 'straw', label: 'Glass with straw', set: 'real', view: 94 },   // view: the held-out view it opens at
+  { id: 'wine', label: 'Wine bottle', set: 'real', view: 93 },
+  { id: 'perfume', label: 'Perfume', set: 'real', view: 83 },
+  { id: 'shaker', label: 'Cocktail shaker', set: 'real', view: 67 },
+  { id: 'bulb', label: 'Bulb bottle', set: 'real', view: 84 },
+  { id: 'reed', label: 'Reed diffuser', set: 'synthetic', view: 38 },   // RefRef textured-sphere scenes
+  { id: 'wineglass', label: 'Wine glass', set: 'synthetic', view: 75 },
+  { id: 'pyramid', label: 'Coloured pyramid', set: 'synthetic', view: 26 },
+  { id: 'torus', label: 'Torus', set: 'synthetic', view: 10 },
 ];
 const BASE = './static/models/', PHOTOS = './static/images/teaser/';
 // three.js as jsDelivr's ES-module bundles: the add-ons import the core by full URL, so no import map is needed
@@ -248,7 +253,8 @@ async function start() {
   // ---- UI
   const objEl = $('vObjects');
   const mark = (el, b) => el.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
-  if (objEl) OBJECTS.forEach(o => {
+  if (objEl) OBJECTS.forEach((o, i) => {
+    if (i && o.set !== OBJECTS[i - 1].set) { const sep = document.createElement('span'); sep.className = 'sep'; sep.setAttribute('aria-hidden', 'true'); objEl.appendChild(sep); }
     const b = document.createElement('button'); b.className = 'chip'; b.textContent = o.label; b.dataset.id = o.id;
     b.onclick = () => { if (cur && cur.id === o.id) return; open(o.id).catch(fail); };
     objEl.appendChild(b);
@@ -270,7 +276,11 @@ async function start() {
     if (!cur || cur.id !== id) await show(id);
     if (!cur || cur.id !== id) return;
     await toPhoto(id);
-    if (insetBtn && cur && cur.id === id) { insetImg.src = `${PHOTOS}${id}.jpg`; insetBtn.hidden = false; }
+    if (insetBtn && cur && cur.id === id) {
+      const o = OBJECTS.find(x => x.id === id), lab = insetBtn.querySelector('span');
+      if (lab) lab.textContent = o && o.set === 'synthetic' ? 'Ground truth' : 'Photo view';
+      insetImg.src = `${PHOTOS}${id}.jpg`; insetBtn.hidden = false;
+    }
   }
   if (insetBtn) insetBtn.onclick = () => { if (cur) toPhoto(cur.id); };
   $('vMode').querySelectorAll('.chip').forEach(b => b.onclick = () => {
@@ -359,6 +369,7 @@ async function start() {
 
   const first = window.__teaserObj || OBJECTS[0].id;   // the object the teaser shows
   await open(first);
-  // warm the cache for the other objects once the first is up
-  setTimeout(() => OBJECTS.filter(o => o.id !== first).forEach(o => fetchModel(o.id).catch(() => {})), 1500);
+  // warm the cache for the other objects of its set (real or synthetic) once the first is up
+  const firstSet = (OBJECTS.find(o => o.id === first) || OBJECTS[0]).set;
+  setTimeout(() => OBJECTS.filter(o => o.id !== first && o.set === firstSet).forEach(o => fetchModel(o.id).catch(() => {})), 1500);
 }

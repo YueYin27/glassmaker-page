@@ -139,20 +139,27 @@
     [data-theme="dark"] a.btn[href]:hover { background: #fff; }
     .btn:focus-visible, .obj:focus-visible, .go3d:focus-visible, .go3d-tile:focus-visible { outline: 3px solid #3273dc; outline-offset: 2px; }
 
-    /* teaser: one held-out photo of a real object, the camera still: photo -> recovered geometry -> its parts apart and
-       back -> Glassmaker's render, named by the label on the clip. Beside it, the five objects (a click plays that one) and
-       a tile down to the 3D viewer, in a 2 x 3 grid as tall as the clip */
-    .hero { display: grid; grid-template-columns: minmax(0, 620fr) minmax(0, 410fr); gap: 10px; }
-    .hero-media { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #131518; }
+    /* teaser: one clip per object (photo or ground truth -> recovered geometry -> its parts apart and back -> Glassmaker's
+       render, named by the label on the clip). In the middle the clip; on its left the real captures, on its right the
+       synthetic scenes and a tile down to the 3D viewer: two columns of five square tiles, as tall as the clip */
+    .hero {
+      display: grid; grid-template-columns: minmax(0, 136fr) minmax(0, 740fr) minmax(0, 136fr); gap: 12px;
+      grid-template-areas: "real media synthetic";
+    }
+    .hero-media { grid-area: media; position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #131518; }
     .hero-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
     .hero-media .tag { top: 12px; left: 12px; font-size: 1rem; padding: .3rem .65rem; }
-    .objs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; min-height: 0; }
+    .objs-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+    .objs-col.real { grid-area: real; }
+    .objs-col.synthetic { grid-area: synthetic; }
+    .col-h { margin: 0; font-size: .82rem; font-weight: bold; line-height: 1.3; text-align: center; color: var(--text-2); }
+    .objs { flex: 1 1 0; display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 8px; min-height: 0; }
     .obj, .go3d-tile { position: relative; overflow: hidden; border-radius: 10px; }
     .obj { padding: 0; border: 0; cursor: pointer; background: #131518; opacity: .72; transition: opacity .15s; }
     .obj img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
     .obj .nm {
-      position: absolute; left: 0; right: 0; bottom: 0; padding: 1.2rem .7rem .5rem; text-align: left;
-      font: inherit; font-size: .9rem; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.62));
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 1rem .5rem .35rem; text-align: left; line-height: 1.25;
+      font: inherit; font-size: .8rem; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.62));
     }
     .obj::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
     .obj:hover { opacity: .92; }
@@ -161,9 +168,10 @@
     .obj.on::after { box-shadow: inset 0 0 0 3px var(--on-bg); }
     .go3d-tile {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; text-decoration: none;
-      background: var(--tile); color: var(--heading); font-weight: bold; font-size: 1rem; transition: background .15s;
+      background: var(--tile); color: var(--heading); font-weight: bold; font-size: .85rem; line-height: 1.25; text-align: center;
+      padding: .4rem; transition: background .15s;
     }
-    .go3d-tile svg { width: 2.4rem; height: 2.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+    .go3d-tile svg { width: 2rem; height: 2rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
     .go3d-tile:hover { background: var(--line); }
     .obj-row { display: none; align-items: baseline; justify-content: space-between; gap: 1rem; }   /* narrow screens: under the thumbnails */
     .obj-name { font-size: .95rem; color: var(--text-2); }
@@ -181,6 +189,10 @@
 
     /* the pipeline figure, with its three stages stacked beside it */
     .method { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
+    /* the figure on a transparent background, in a day and a night version (light or dark text); the theme shows one. The full-size
+       links open it on the page colour */
+    .pipe-night, [data-theme="dark"] .pipe-day { display: none; }
+    [data-theme="dark"] .pipe-night { display: inline; }
     .stages { display: grid; gap: .75rem; }
     .stage { border: 1px solid var(--line); border-radius: 10px; padding: .8rem .95rem; }
     .stage h3 { display: flex; align-items: center; gap: .55rem; font-size: 1.05rem; margin: 0 0 .45rem; }
@@ -206,12 +218,18 @@
     .vs-btn.on, .vs-btn.on:hover { background: var(--on-bg); color: var(--on-text); }
     .vs-btn:focus-visible { outline: 3px solid #3273dc; outline-offset: 2px; }
     /* the comparison: one 16:9 stage for the synthetic and real videos, the slider and the table, with four buttons under it */
-    .rstage { position: relative; aspect-ratio: 16 / 9; container-type: inline-size; }
+    .rstage { position: relative; aspect-ratio: 16 / 9; }
     .rstage > [data-pane] { position: absolute; inset: 0; }
     .rstage > video.clip { height: 100%; object-fit: contain; }
     .pane { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .pane-slider .cmp-grid { grid-template-columns: 280px calc(56.25cqw - 2px); justify-content: center; align-items: center; }
-    .pane-slider .cmp { width: calc(56.25cqw - 2px); max-width: none; margin: 0; }
+    /* side by side: the stage grows past 16:9 while this pane is open, and the square slider fills the column beside its controls
+       (768 px at the full width). A short window shrinks it to fit, but never below the 16:9 stage's height: 56.25% of the row,
+       which is 56.25% of this column + 153 px. Sized from the column, not with container units, which Safari scales twice
+       under CSS zoom */
+    .rstage:has(> .pane-slider:not([hidden])) { aspect-ratio: auto; }
+    .rstage > .pane-slider { position: static; }
+    .pane-slider .cmp-grid { width: 100%; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; align-items: center; }
+    .pane-slider .cmp { width: max(calc(56.25% + 153px), min(100%, calc(100svh - 100px))); max-width: none; margin: 0; justify-self: center; }
     .pane-table .table-wrap { margin-top: 0; width: min(100%, 920px); }
     .pane-table table.res { font-size: 1rem; }
     .pane-table .res th, .pane-table .res td { padding: .6rem .9rem; }
@@ -231,7 +249,6 @@
     }
     figure { margin: 0; }
     figure img { width: 100%; height: auto; display: block; }
-    [data-theme="dark"] figure img { border-radius: 6px; }
     figcaption {
       margin-top: 1rem; font-size: 0.95rem; line-height: 1.6;
       text-align: justify; color: var(--text-2);
@@ -239,6 +256,7 @@
 
     /* buttons */
     .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .chips .sep { width: 1px; align-self: stretch; margin: .15rem .35rem; background: var(--line); }   /* real | synthetic */
     .chip {
       font: inherit; font-size: .9rem; color: var(--text-2); cursor: pointer;
       padding: .38rem .8rem; border-radius: 6px; border: 1px solid var(--line-2); background: var(--chip-bg);
@@ -347,8 +365,10 @@
     .swipe { text-align: right; color: var(--muted); font-size: .82rem; margin: .4rem 0 0; }
 
     @media (max-width: 860px) {
-      .hero { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
-      .objs { grid-template-rows: none; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
+      .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "media" "real" "synthetic"; gap: .75rem; }
+      .objs-col { gap: .35rem; }
+      .col-h { text-align: left; }
+      .objs { flex: none; grid-template-rows: none; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
       .obj { aspect-ratio: 1; }
       .obj .nm, .go3d-tile { display: none; }
       .obj.on::after { box-shadow: inset 0 0 0 2px var(--on-bg); }
@@ -420,11 +440,18 @@
       <div class="hero-media">
         <video id="hVid" muted loop playsinline preload="auto" width="800" height="800"
           poster="./static/images/teaser/straw.jpg" src="./static/videos/teaser/straw.mp4"
-          aria-label="A held-out photo of a real object, its recovered geometry, the parts taken apart, and Glassmaker's render"></video>
+          aria-label="A held-out view of an object (a photo, or a synthetic scene's ground truth), its recovered geometry, the parts taken apart, and Glassmaker's render"></video>
         <span class="tag l" id="hTag">Photo</span>
       </div>
-      <div class="objs" id="hObjs" role="group" aria-label="Choose the object">
-        <a class="go3d-tile" href="#explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z M3.5 7.3L12 12l8.5-4.7 M12 12v9.5"/></svg>Explore in 3D &darr;</a>
+      <div class="objs-col real">
+        <p class="col-h">Real captures</p>
+        <div class="objs" id="hReal" role="group" aria-label="Choose a real object"></div>
+      </div>
+      <div class="objs-col synthetic">
+        <p class="col-h">Synthetic scenes</p>
+        <div class="objs" id="hSynthetic" role="group" aria-label="Choose a synthetic object">
+          <a class="go3d-tile" href="#explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z M3.5 7.3L12 12l8.5-4.7 M12 12v9.5"/></svg>Explore in 3D &darr;</a>
+        </div>
       </div>
       <div class="obj-row"><span class="obj-name" id="hName">Glass with straw</span><a class="go3d" href="#explore">Explore in 3D &darr;</a></div>
     </div>
@@ -451,9 +478,11 @@
     <h2>Pipeline</h2>
     <div class="method">
     <figure>
-      <a href="./static/images/pipeline.png"><img src="./static/images/pipeline.png" width="2028" height="1096" loading="lazy"
+      <a class="pipe-day" href="./static/images/pipeline.jpg"><img src="./static/images/pipeline_day.webp" width="2029" height="1096" loading="lazy"
         alt="Glassmaker pipeline: A, agentic initialization; B, coarse global optimization; C, local refinement; output, an editable asset and novel views."></a>
-      <p class="caption phone-only"><a href="./static/images/pipeline.png">Open the figure full size</a></p>
+      <a class="pipe-night" href="./static/images/pipeline_night.jpg"><img src="./static/images/pipeline_night.webp" width="2029" height="1096" loading="lazy"
+        alt="Glassmaker pipeline: A, agentic initialization; B, coarse global optimization; C, local refinement; output, an editable asset and novel views."></a>
+      <p class="caption phone-only"><a class="pipe-day" href="./static/images/pipeline.jpg">Open the figure full size</a><a class="pipe-night" href="./static/images/pipeline_night.jpg">Open the figure full size</a></p>
     </figure>
     <div class="stages">
       <div class="stage"><h3><span>A</span>Agentic initialization</h3>
@@ -554,7 +583,7 @@
       <div class="v-hint">Drag to turn &middot; scroll to zoom</div>
       <button class="v-touch" id="vTouch"><span>Tap to turn</span></button>
       <button class="chip on v-done" id="vDone">Done</button>
-      <button class="inset" id="vInset" hidden title="Back to this photo's view"><img id="vInsetImg" alt="The held-out photo the view starts from"><span>Photo view</span></button>
+      <button class="inset" id="vInset" hidden title="Back to this photo's view"><img id="vInsetImg" alt="The held-out view it starts from"><span>Photo view</span></button>
     </div>
     <div class="v-row">
       <div class="chips" id="vObjects" role="group" aria-label="Choose the object"></div>
@@ -564,7 +593,7 @@
       </div>
     </div>
     <div class="legend" id="vLegend"></div>
-    <p class="credit">Each object opens at the view of the photo in the corner; click the photo to return to it. <em>Layers</em> takes the parts apart.
+    <p class="credit">Each object opens at the view of the held-out image in the corner; click the image to return to it. <em>Layers</em> takes the parts apart.
       Meshes are simplified for the web; refractive indices are the fitted values.</p>
   </section>
 
@@ -595,7 +624,7 @@
   </section>
 
   <!-- ?v=: a new value with every change of the viewer, so no browser or CDN pairs this page with an older copy -->
-  <script type="module" src="./static/js/viewer.js?v=20261224b"></script>
+  <script type="module" src="./static/js/viewer.js?v=20261225b"></script>
   <script>
     // a browser that cannot run the viewer module at all never replaces the loading text: say so instead
     addEventListener('load', () => setTimeout(() => {
@@ -605,35 +634,45 @@
   </script>
 
   <script>
-  // ---- teaser: one clip per object, the camera still at one held-out capture view (compose_a.py): the photo, a wipe to the
-  // recovered geometry, the parts apart and back, a wipe to Glassmaker's render, a fade back to the photo; 270 frames at 24 fps.
-  // The label on the clip names what is shown; the thumbnails change the object.
+  // ---- teaser: one clip per object (24 fps): the photo or ground truth, a wipe to the recovered geometry, the parts apart and
+  // back (objects of one part skip this), a wipe to Glassmaker's render, a fade back. Real captures: the camera still at one
+  // held-out photo (compose_a.py). Synthetic scenes: the camera turning along the scene's held-out views, which form one
+  // closed orbit, one view per frame, so each clip is two or three full turns and loops seamlessly (compose_rot_s.py).
+  // The label on the clip names what is shown; the tiles (real on the left, synthetic on the right) choose the object.
   (() => {
     const $ = id => document.getElementById(id);
-    const OBJ = [{ id: 'straw', name: 'Glass with straw' }, { id: 'wine', name: 'Wine bottle' }, { id: 'perfume', name: 'Perfume' },
-                 { id: 'shaker', name: 'Cocktail shaker' }, { id: 'bulb', name: 'Bulb bottle' }];
-    const FPS = 24, LAST = 269.99;
-    const SPANS = [[0, 48, 0], [48, 78, 1], [78, 180, 2], [180, 204, 1], [204, 264, 3], [264, 270, 0]];   // [from, to) frame, label
-    const LABEL = ['Photo', 'Geometry', 'Parts', 'Glassmaker render'];
+    // the frame each stage starts at: geometry, parts, geometry again, render, back to the start, the end
+    const MULTI = [48, 78, 180, 204, 264, 270];                                                      // real, still camera
+    const ORBIT = [60, 86, 176, 202, 293, 300], ORBIT1 = [56, null, null, 128, 194, 200];          // synthetic: three turns, two turns
+    const OBJ = [{ id: 'straw', name: 'Glass with straw', set: 'real', t: MULTI }, { id: 'wine', name: 'Wine bottle', set: 'real', t: MULTI },
+                 { id: 'perfume', name: 'Perfume', set: 'real', t: MULTI }, { id: 'shaker', name: 'Cocktail shaker', set: 'real', t: MULTI },
+                 { id: 'bulb', name: 'Bulb bottle', set: 'real', t: MULTI },
+                 { id: 'reed', name: 'Reed diffuser', set: 'synthetic', t: ORBIT }, { id: 'wineglass', name: 'Wine glass', set: 'synthetic', t: ORBIT },
+                 { id: 'pyramid', name: 'Coloured pyramid', set: 'synthetic', t: ORBIT1 }, { id: 'torus', name: 'Torus', set: 'synthetic', t: ORBIT1 }];
+    const FPS = 24;
+    const spans = m => m[1] == null ? [[0, m[0], 0], [m[0], m[3], 1], [m[3], m[4], 3], [m[4], m[5], 0]]   // [from, to) frame, label
+      : [[0, m[0], 0], [m[0], m[1], 1], [m[1], m[2], 2], [m[2], m[3], 1], [m[3], m[4], 3], [m[4], m[5], 0]];
+    const LABEL = ['', 'Geometry', 'Parts', 'Glassmaker render'], FIRST = { real: 'Photo', synthetic: 'Ground truth' };
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const v = $('hVid'), tag = $('hTag');
     let obj = 'straw', onScreen = true, held = still;
     window.__teaserObj = obj;
 
-    const objsEl = $('hObjs');
+    const tiles = () => document.querySelectorAll('#teaser .obj');
     OBJ.forEach(o => {
       const b = document.createElement('button');
       b.className = 'obj' + (o.id === obj ? ' on' : ''); b.dataset.id = o.id; b.title = o.name;
       b.setAttribute('aria-label', o.name); b.setAttribute('aria-pressed', o.id === obj);
       b.innerHTML = `<img src="./static/images/teaser/${o.id}_thumb.jpg" srcset="./static/images/teaser/${o.id}_thumb.jpg 200w, ./static/images/teaser/${o.id}.jpg 800w" sizes="200px" alt="" width="200" height="200"><span class="nm">${o.name}</span>`;
       b.onclick = () => pick(o.id);
-      objsEl.insertBefore(b, objsEl.querySelector('.go3d-tile'));
+      const col = $(o.set === 'real' ? 'hReal' : 'hSynthetic'); col.insertBefore(b, col.querySelector('.go3d-tile'));
     });
 
     const draw = () => {
-      const f = Math.min(LAST, (v.currentTime || 0) * FPS);
-      const s = (SPANS.find(([a, b]) => f >= a && f < b) || SPANS[0])[2];
-      if (tag.textContent !== LABEL[s]) tag.textContent = LABEL[s];
+      const o = OBJ.find(x => x.id === obj), sp = spans(o.t);
+      const f = Math.min(o.t[5] - 0.01, (v.currentTime || 0) * FPS);
+      const s = (sp.find(([a, b]) => f >= a && f < b) || sp[0])[2], t = s ? LABEL[s] : FIRST[o.set];
+      if (tag.textContent !== t) tag.textContent = t;
     };
     ['timeupdate', 'seeked', 'loadeddata'].forEach(e => v.addEventListener(e, draw));
     const play = () => { if (!held && onScreen) v.play().catch(() => {}); };
@@ -645,7 +684,7 @@
     function pick(id) {
       if (id === obj) return;
       obj = window.__teaserObj = id;
-      objsEl.querySelectorAll('.obj').forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      tiles().forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       $('hName').textContent = OBJ.find(o => o.id === id).name;
       v.poster = `./static/images/teaser/${id}.jpg`; v.src = `./static/videos/teaser/${id}.mp4`;
       held = still; play(); draw();

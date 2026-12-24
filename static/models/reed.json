@@ -1,0 +1,94 @@
+{
+ "id": "reed",
+ "label": "Reed diffuser",
+ "source": "/home/projects/u7535192/projects/glassmith/scratch/site_shot/teaser_s/hf/x/home/projects/u7535192/projects/glassmith/runs/v9froom/reed_diffuser_sphere/c_bs2/c2/c1_coarse/denoised",
+ "units": "model units (absorption per unit)",
+ "size_xyz_zup": [
+  0.14675717055797577,
+  0.14675375819206238,
+  0.39796745777130127
+ ],
+ "parts": [
+  {
+   "node": "p0_Cap",
+   "name": "Cap",
+   "kind": "diffuse",
+   "material": "BlackCap",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.11999999731779099,
+    0.11999999731779099,
+    0.125
+   ],
+   "triangles_model": 9216,
+   "triangles_web": 9216
+  },
+  {
+   "node": "p1_Glass",
+   "name": "Glass",
+   "kind": "glass",
+   "material": "SodaLimeGlass",
+   "ior": 1.4612,
+   "roughness": 0.0,
+   "absorption": [
+    7.589237966393369,
+    7.589237966393369,
+    7.589237966393369
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 587940,
+   "triangles_web": 110000
+  },
+  {
+   "node": "p2_Liquid",
+   "name": "Liquid",
+   "kind": "glass",
+   "material": "FragranceOil",
+   "ior": 1.34,
+   "roughness": 0.0,
+   "absorption": [
+    7.396936721631286,
+    6.03973876261335,
+    2.4930181131245703
+   ],
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "triangles_model": 181782,
+   "triangles_web": 60000
+  },
+  {
+   "node": "p3_Reeds",
+   "name": "Reeds",
+   "kind": "diffuse",
+   "material": "BlackReed",
+   "ior": 1.5,
+   "roughness": 0.0,
+   "absorption": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    0.07999999821186066,
+    0.07999999821186066,
+    0.08500000089406967
+   ],
+   "triangles_model": 640,
+   "triangles_web": 640
+  }
+ ],
+ "glb_bytes": 530268
+}
