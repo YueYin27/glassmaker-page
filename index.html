@@ -64,7 +64,7 @@
       background: var(--bg); color: var(--text);
       font-family: 'Google Sans', 'Helvetica Neue', Arial, sans-serif;
       display: flex; flex-direction: column; align-items: center;
-      padding: 6rem 1.25rem 4rem;
+      padding: 4.5rem 1.25rem 4rem;
       box-sizing: border-box; min-height: 100vh;
     }
     *, *::before, *::after { box-sizing: border-box; }
@@ -75,7 +75,7 @@
       font-family: 'Castoro', Georgia, serif;
       font-size: 2.8rem; font-weight: bold; line-height: 1.125; color: var(--heading);
       font-size: min(2.8rem, calc((100vw - 2.5rem) / 19.8));   /* RefRef's 2.8rem, smaller only when needed to keep two lines */
-      text-align: center; margin: 0 0 1.5rem; max-width: 960px;
+      text-align: center; margin: 0 0 1.1rem; max-width: 960px;
     }
     h1 .line { white-space: nowrap; }
     .title-logo { height: 1.5em; width: auto; vertical-align: middle; margin: -.25em .35em -.25em 0; }   /* the glassblowing cat */
@@ -83,8 +83,10 @@
     .author-block { display: inline-block; margin: 0 .45em; }
     .authors a { text-decoration: none; }
     .authors a:hover { text-decoration: underline; }
-    .affil-logo { font-size: 1.25rem; text-align: center; margin: 1.5em 0 1.75rem; }
-    .affil-logo img { height: 4em; width: auto; vertical-align: middle; }
+    /* the authors and the ANU logo share one row */
+    .byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1.6rem; margin: 0 0 1.5rem; }
+    .affil-logo { font-size: 1.25rem; line-height: 0; padding-left: 1.6rem; border-left: 1px solid var(--line); }
+    .affil-logo img { height: 2.9em; width: auto; vertical-align: middle; }
     .affil-logo .logo-dark, [data-theme="dark"] .affil-logo .logo-light { display: none; }
     [data-theme="dark"] .affil-logo .logo-dark { display: inline; }
 
@@ -103,10 +105,28 @@
     [data-theme="dark"] .theme-toggle-btn:hover { background-color: rgba(255,255,255,.2); }
     [data-theme="dark"] .theme-toggle-btn svg { fill: #fff; }
 
-    .section { width: 100%; max-width: 960px; margin-top: 3rem; }
+    /* section menu: a pill at the top once the header has scrolled away, marking the section on screen */
+    .nav {
+      position: fixed; top: 14px; left: 50%; z-index: 90; display: flex; align-items: center; gap: .15rem; padding: .3rem;
+      max-width: calc(100% - 150px); overflow-x: auto; scrollbar-width: none; border-radius: 999px;
+      background: var(--bg); background: color-mix(in srgb, var(--bg) 88%, transparent);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid var(--line); box-shadow: 0 2px 14px rgba(0,0,0,.08);
+      opacity: 0; pointer-events: none; transform: translate(-50%, -12px); transition: opacity .2s, transform .2s;
+    }
+    .nav::-webkit-scrollbar { display: none; }
+    .nav.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+    .nav a { flex: none; padding: .4rem .85rem; border-radius: 999px; font-size: .9rem; color: var(--text-2); text-decoration: none; white-space: nowrap; }
+    .nav a:hover { color: var(--heading); background: var(--tile); }
+    .nav a.on, .nav a.on:hover { color: var(--on-text); background: var(--on-bg); }
+    .nav .home { display: inline-flex; align-items: center; gap: .35rem; font-weight: bold; color: var(--heading); }
+    .nav .home img { height: 1.45em; width: auto; }
+
+    /* every section is the same width: 1040 px */
+    .section { width: 100%; max-width: 1040px; margin-top: 3.25rem; scroll-margin-top: 4.75rem; }
+    @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
     .teaser { margin-top: 0; }
     /* links under the authors: a button is live once its address is known, until then it says "soon" */
-    .links { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 0 0 2.5rem; }
+    .links { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 0 0 2rem; }
     .btn {
       display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1.15rem; border-radius: 999px;
       font-size: 1rem; font-weight: bold; text-decoration: none; background: #363636; color: #fff;
@@ -117,52 +137,58 @@
     .btn .soon { font-weight: normal; font-size: .8rem; }
     [data-theme="dark"] .btn[href] { background: #e0e0e0; color: #1a1a1a; }
     [data-theme="dark"] a.btn[href]:hover { background: #fff; }
-    .btn:focus-visible, .step:focus-visible, .obj:focus-visible, .go3d:focus-visible { outline: 3px solid #3273dc; outline-offset: 2px; }
+    .btn:focus-visible, .obj:focus-visible, .go3d:focus-visible, .go3d-tile:focus-visible { outline: 3px solid #3273dc; outline-offset: 2px; }
 
     /* teaser: one held-out photo of a real object, the camera still: photo -> recovered geometry -> its parts apart and
-       back -> Glassmaker's render. The steps on the right follow the clip and jump to a step; the thumbnails change the object */
-    .hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 2rem; }
+       back -> Glassmaker's render, named by the label on the clip. Beside it, the five objects (a click plays that one) and
+       a tile down to the 3D viewer, in a 2 x 3 grid as tall as the clip */
+    .hero { display: grid; grid-template-columns: minmax(0, 620fr) minmax(0, 410fr); gap: 10px; }
     .hero-media { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #131518; }
     .hero-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
-    .hero-media .tag { top: 12px; left: 12px; font-size: .9rem; }
-    .hero-side { display: flex; flex-direction: column; justify-content: center; gap: 2rem; }
-    .steps { list-style: none; margin: 0; padding: 0; display: grid; }
-    .step {
-      position: relative; width: 100%; text-align: left; font: inherit; color: var(--muted); cursor: pointer;
-      background: none; border: 0; border-bottom: 1px solid var(--line); padding: .7rem 0 .75rem;
+    .hero-media .tag { top: 12px; left: 12px; font-size: 1rem; padding: .3rem .65rem; }
+    .objs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; min-height: 0; }
+    .obj, .go3d-tile { position: relative; overflow: hidden; border-radius: 10px; }
+    .obj { padding: 0; border: 0; cursor: pointer; background: #131518; opacity: .72; transition: opacity .15s; }
+    .obj img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .obj .nm {
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 1.2rem .7rem .5rem; text-align: left;
+      font: inherit; font-size: .9rem; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.62));
     }
-    .step b { display: block; font-size: 1.1rem; }
-    .step small { display: block; font-size: .88rem; margin-top: .15rem; }
-    .step:hover { color: var(--text-2); }
-    .step.on { color: var(--heading); }
-    .step.on small { color: var(--text-2); }
-    .step .bar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--link); }
-    .objs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
-    .obj {
-      padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; cursor: pointer;
-      background: none; opacity: .6; transition: opacity .15s, border-color .15s;
+    .obj::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+    .obj:hover { opacity: .92; }
+    .obj.on { opacity: 1; }
+    .obj.on .nm { font-weight: bold; }
+    .obj.on::after { box-shadow: inset 0 0 0 3px var(--on-bg); }
+    .go3d-tile {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; text-decoration: none;
+      background: var(--tile); color: var(--heading); font-weight: bold; font-size: 1rem; transition: background .15s;
     }
-    .obj img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
-    .obj:hover { opacity: .9; }
-    .obj.on { opacity: 1; border-color: var(--on-bg); }
-    .obj-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-top: .55rem; }
+    .go3d-tile svg { width: 2.4rem; height: 2.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+    .go3d-tile:hover { background: var(--line); }
+    .obj-row { display: none; align-items: baseline; justify-content: space-between; gap: 1rem; }   /* narrow screens: under the thumbnails */
     .obj-name { font-size: .95rem; color: var(--text-2); }
     .go3d { font-size: .95rem; font-weight: bold; color: var(--link); text-decoration: none; white-space: nowrap; }
     .go3d:hover { text-decoration: underline; }
-    .hero-cap { display: none; }
 
-    /* one-sentence summary above the abstract */
-    .abstract .tldr { font-size: 1.3rem; line-height: 1.5; text-align: center; hyphens: manual; color: var(--heading); margin: 0 auto 3rem; max-width: 820px; text-wrap: balance; }
+    /* abstract: its first three lines, and a button for the rest */
+    .abstract p.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+    .more {
+      display: block; margin: .5rem auto 0; padding: .35rem .6rem; font: inherit; font-size: .95rem; font-weight: bold;
+      color: var(--link); background: none; border: 0; cursor: pointer;
+    }
+    .more:hover { text-decoration: underline; }
+    .more[hidden] { display: none; }
 
-    /* the pipeline's three stages, under the figure */
-    .stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
-    .stage { border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
+    /* the pipeline figure, with its three stages stacked beside it */
+    .method { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
+    .stages { display: grid; gap: .75rem; }
+    .stage { border: 1px solid var(--line); border-radius: 10px; padding: .8rem .95rem; }
     .stage h3 { display: flex; align-items: center; gap: .55rem; font-size: 1.05rem; margin: 0 0 .45rem; }
     .stage h3 span {
       display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; flex: none;
       background: var(--on-bg); color: var(--on-text); font-size: .9rem;
     }
-    .stage p { margin: 0; font-size: .93rem; line-height: 1.55; color: var(--text-2); }
+    .stage p { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--text-2); }
     video.clip {
       width: 100%; height: auto; display: block;
       border-radius: 10px; background: #131518; cursor: pointer;
@@ -170,15 +196,25 @@
     .narrow { max-width: 640px; margin: 0 auto; }
     /* one player for the synthetic and the real results, switched by two buttons under it */
     .vswitch [hidden] { display: none !important; }
-    .vs-btns { display: flex; justify-content: center; gap: .75rem; margin-top: 1rem; }
+    .vs-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1rem; }
     .vs-btn {
-      font: inherit; font-size: 1.05rem; font-weight: bold; cursor: pointer; min-width: 190px;
+      font: inherit; font-size: 1.05rem; font-weight: bold; cursor: pointer; min-width: 175px;
       padding: .65rem 1.4rem; border-radius: 999px; border: 2px solid var(--on-bg);
       background: var(--chip-bg); color: var(--text); transition: background .15s, color .15s;
     }
     .vs-btn:hover { background: var(--tile); }
     .vs-btn.on, .vs-btn.on:hover { background: var(--on-bg); color: var(--on-text); }
     .vs-btn:focus-visible { outline: 3px solid #3273dc; outline-offset: 2px; }
+    /* the comparison: one 16:9 stage for the synthetic and real videos, the slider and the table, with four buttons under it */
+    .rstage { position: relative; aspect-ratio: 16 / 9; container-type: inline-size; }
+    .rstage > [data-pane] { position: absolute; inset: 0; }
+    .rstage > video.clip { height: 100%; object-fit: contain; }
+    .pane { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .pane-slider .cmp-grid { grid-template-columns: 280px calc(56.25cqw - 2px); justify-content: center; align-items: center; }
+    .pane-slider .cmp { width: calc(56.25cqw - 2px); max-width: none; margin: 0; }
+    .pane-table .table-wrap { margin-top: 0; width: min(100%, 920px); }
+    .pane-table table.res { font-size: 1rem; }
+    .pane-table .res th, .pane-table .res td { padding: .6rem .9rem; }
     h3 { font-size: 1.25rem; font-weight: bold; margin: 2rem 0 0.75rem; color: var(--heading); }
     .caption {
       margin: 0.75rem 0 0; font-size: 0.95rem; line-height: 1.6;
@@ -217,7 +253,7 @@
 
     /* 3D viewer */
     .v-box {
-      position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden;
+      position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
       border: 1px solid var(--line); background: var(--viewer);
     }
     .v-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
@@ -248,6 +284,9 @@
     .legend .key { width: 12px; height: 12px; border-radius: 3px; flex: none; border: 1px solid var(--key-ring); }
     .legend .m { color: var(--muted); }
     .credit { margin: 1rem 0 0; font-size: .85rem; color: var(--muted); line-height: 1.5; }
+    /* the new-scenes video: square, centred on a 16:9 stage as wide as the other sections */
+    .reuse { display: flex; justify-content: center; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #131518; }
+    .reuse video.clip { width: auto; height: 100%; aspect-ratio: 1; border-radius: 0; }
 
     /* comparison slider */
     .cmp-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 2rem; align-items: start; }
@@ -294,32 +333,6 @@
     .res tbody tr:last-child td { border-bottom: 2px solid var(--rule); }
     .res tr.ours td { font-weight: bold; background: var(--ours); }
 
-    /* editing */
-    .edits { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2.25rem; }
-    .edit { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 1rem; align-items: start; }
-    .edit h3 { margin: 0 0 .5rem; font-size: 1.1rem; }
-    .edit .tabs { grid-template-columns: 1fr 1fr; gap: 0; margin-top: 0; }
-    .edit .tab { margin: -1px 0 0 -1px; }
-    .edit .tab:first-child { border-radius: 6px 0 0 0; } .edit .tab:nth-child(2) { border-radius: 0 6px 0 0; }
-    .edit .tab:nth-child(3) { border-radius: 0 0 0 6px; } .edit .tab:last-child { border-radius: 0 0 6px 0; }
-    .edit .tab:nth-child(-n+2) { margin-top: 0; } .edit .tab:nth-child(odd) { margin-left: 0; }
-    .edit .caption { text-align: left; font-size: .88rem; margin-top: .6rem; }
-    .stack { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: var(--tile); }
-    .stack img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
-    .stack img.on { opacity: 1; }
-    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: .6rem; }
-    .tab {
-      position: relative; overflow: hidden; font: inherit; font-size: .85rem; color: var(--text-2); cursor: pointer;
-      padding: .45rem .2rem; border: 1px solid var(--line-2); background: var(--chip-bg); margin-left: -1px;
-    }
-    .tab:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
-    .tab:last-child { border-radius: 0 6px 6px 0; }
-    .tab:hover { color: var(--text); }
-    .tab.on { color: var(--on-text); background: var(--on-bg); border-color: var(--on-bg); }
-    .tab::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: #9ec2f5; }
-    .auto .tab.on::after { animation: fill var(--cycle, 3s) linear forwards; }
-    @keyframes fill { to { width: 100%; } }
-    .edit .caption { min-height: 3.2em; }
 
     /* BibTeX */
     .bib { position: relative; }
@@ -334,38 +347,43 @@
     .swipe { text-align: right; color: var(--muted); font-size: .82rem; margin: .4rem 0 0; }
 
     @media (max-width: 860px) {
-      .cmp-grid { grid-template-columns: 1fr; gap: 1.25rem; }
-      .cmp { margin: 0 auto; }
-      .stages { grid-template-columns: 1fr; }
-      .edits { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 700px) {
-      .hero { grid-template-columns: 1fr; gap: .9rem; }
-      .hero-side { gap: 1rem; }
-      .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
-      .step { text-align: center; padding: .45rem 0 .5rem; }
-      .step b { font-size: .8rem; font-weight: normal; }
-      .step.on b { font-weight: bold; }
-      .step small { display: none; }
-      .hero-cap { display: block; }
+      .hero { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+      .objs { grid-template-rows: none; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
+      .obj { aspect-ratio: 1; }
+      .obj .nm, .go3d-tile { display: none; }
+      .obj.on::after { box-shadow: inset 0 0 0 2px var(--on-bg); }
+      .obj-row { display: flex; }
+      .method { grid-template-columns: 1fr; }
+      .rstage { aspect-ratio: auto; }
+      .rstage > [data-pane] { position: static; }
+      .rstage > video.clip { height: auto; }
+      .pane { display: block; }
+      .pane-slider .cmp-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+      .pane-slider .cmp { width: 100%; max-width: 640px; margin: 0 auto; }
+      .pane-table .table-wrap { width: 100%; }
+      .reuse { aspect-ratio: auto; background: none; }
+      .reuse video.clip { width: 100%; height: auto; border-radius: 10px; }
     }
     @media (max-width: 600px) {
       h2 { font-size: 1.4rem; }
       .abstract p, figcaption { text-align: left; }
       .phone-only { display: block; }
-      .edits { grid-template-columns: 1fr; gap: 2rem; }
-      .tab { font-size: .78rem; }
-      .vs-btn { min-width: 0; flex: 1; font-size: .95rem; padding: .6rem .8rem; }
+      .vs-btns { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+      .vs-btn { min-width: 0; font-size: .95rem; padding: .6rem .8rem; }
+      .byline { flex-direction: column; gap: .7rem; }
       .authors, .affil-logo { font-size: 1.05rem; }   /* in step with the smaller two-line title */
+      .affil-logo { padding-left: 0; border-left: 0; }
       .affil-logo img { height: 3.2em; }
       .tag { font-size: .74rem; top: 6px; } .tag.l { left: 6px; } .tag.r { right: 6px; }
-      .edit { grid-template-columns: 120px minmax(0, 1fr); gap: .8rem; }
-      .abstract .tldr { font-size: 1.1rem; text-align: center; margin-bottom: 2.25rem; }
       .links { gap: .4rem; }
       .btn { font-size: .85rem; padding: .45rem .75rem; gap: .35rem; }
       .btn .soon { font-size: .72rem; }
-      .v-box { aspect-ratio: 1 / 1; }
       .v-hint { display: none; }
+      .v-box { aspect-ratio: 1; }
+      .nav { left: 10px; right: 64px; max-width: none; transform: translateY(-12px); }
+      .nav.show { transform: none; }
+      .nav a { font-size: .8rem; padding: .35rem .6rem; }
+      .nav .home, .nav .nav-abs { display: none; }   /* the rest fit a phone's width */
     }
   </style>
 </head>
@@ -376,13 +394,19 @@
       <svg class="i-sun" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 160c-52.9 0-96 43.1-96 96s43.1 96 96 96 96-43.1 96-96-43.1-96-96-96zm246.4 80.5l-94.7-47.3 33.5-100.4c4.5-13.6-8.4-26.5-21.9-21.9l-100.4 33.5-47.4-94.8c-6.4-12.8-24.6-12.8-31 0l-47.3 94.7L92.7 70.8c-13.6-4.5-26.5 8.4-21.9 21.9l33.5 100.4-94.7 47.4c-12.8 6.4-12.8 24.6 0 31l94.7 47.3-33.5 100.5c-4.5 13.6 8.4 26.5 21.9 21.9l100.4-33.5 47.3 94.7c6.4 12.8 24.6 12.8 31 0l47.3-94.7 100.4 33.5c13.6 4.5 26.5-8.4 21.9-21.9l-33.5-100.4 94.7-47.3c13-6.5 13-24.7.2-31.1zm-155.9 106c-49.9 49.9-131.1 49.9-181 0-49.9-49.9-49.9-131.1 0-181 49.9-49.9 131.1-49.9 181 0 49.9 49.9 49.9 131.1 0 181z"/></svg>
     </button>
   </div>
+  <nav class="nav" id="nav" aria-label="Sections">
+    <a class="home" href="#top"><img src="./static/images/logo.png" width="360" height="240" alt=""><span>Glassmaker</span></a>
+    <a class="nav-abs" href="#abstract">Abstract</a><a href="#pipeline">Pipeline</a><a href="#compare">Results</a><a href="#explore">3D</a><a href="#editing">Editing</a><a href="#bibtex">BibTeX</a>
+  </nav>
   <h1><span class="line"><img class="title-logo" src="./static/images/logo.png" width="360" height="240" alt="">Glassmaker: Reconstructing Complex</span><br><span class="line">Transparent Objects From Images</span></h1>
-  <div class="authors">
-    <span class="author-block"><a href="https://yueyin27.github.io/" target="_blank" rel="noopener">Yue Yin</a></span>
-    <span class="author-block"><a href="https://sites.google.com/view/djcampbell" target="_blank" rel="noopener">Dylan Campbell</a></span>
-  </div>
-  <div class="affil-logo">
-    <a href="https://www.anu.edu.au/" target="_blank" rel="noopener"><img class="logo-light" src="./static/images/ANU_light.png" width="908" height="292" alt="Australian National University"><img class="logo-dark" src="./static/images/ANU_dark.png" width="908" height="293" alt="Australian National University"></a>
+  <div class="byline">
+    <div class="authors">
+      <span class="author-block"><a href="https://yueyin27.github.io/" target="_blank" rel="noopener">Yue Yin</a></span>
+      <span class="author-block"><a href="https://sites.google.com/view/djcampbell" target="_blank" rel="noopener">Dylan Campbell</a></span>
+    </div>
+    <div class="affil-logo">
+      <a href="https://www.anu.edu.au/" target="_blank" rel="noopener"><img class="logo-light" src="./static/images/ANU_light.png" width="908" height="292" alt="Australian National University"><img class="logo-dark" src="./static/images/ANU_dark.png" width="908" height="293" alt="Australian National University"></a>
+    </div>
   </div>
   <!-- the paper's arXiv id goes in data-arxiv: the Paper and arXiv buttons then link to it -->
   <div class="links" id="links" data-arxiv="2612.39476" data-code="">
@@ -399,26 +423,16 @@
           aria-label="A held-out photo of a real object, its recovered geometry, the parts taken apart, and Glassmaker's render"></video>
         <span class="tag l" id="hTag">Photo</span>
       </div>
-      <div class="hero-side">
-        <ol class="steps" id="hSteps">
-          <li><button class="step on" data-s="0"><b>Photo</b><small>A held-out view, never used for fitting</small><span class="bar"></span></button></li>
-          <li><button class="step" data-s="1"><b>Geometry</b><small>Recovered, drawn from the photo&rsquo;s own camera</small><span class="bar"></span></button></li>
-          <li><button class="step" data-s="2"><b>Parts</b><small>A mesh and a material for each part</small><span class="bar"></span></button></li>
-          <li><button class="step" data-s="3"><b>Glassmaker</b><small>Our render of the same view</small><span class="bar"></span></button></li>
-        </ol>
-        <div>
-          <div class="objs" id="hObjs" role="group" aria-label="Choose the object"></div>
-          <div class="obj-row"><span class="obj-name" id="hName">Glass with straw</span><a class="go3d" id="hGo3d" href="#explore">Explore in 3D &darr;</a></div>
-        </div>
+      <div class="objs" id="hObjs" role="group" aria-label="Choose the object">
+        <a class="go3d-tile" href="#explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z M3.5 7.3L12 12l8.5-4.7 M12 12v9.5"/></svg>Explore in 3D &darr;</a>
       </div>
+      <div class="obj-row"><span class="obj-name" id="hName">Glass with straw</span><a class="go3d" href="#explore">Explore in 3D &darr;</a></div>
     </div>
-    <p class="caption hero-cap">A held-out photo of a real object, its recovered geometry taken apart into parts, and Glassmaker&rsquo;s render of the same view.</p>
   </section>
 
-  <section class="section abstract">
-    <p class="tldr">Glassmaker turns posed photos of a transparent object into an editable 3D asset, with its own mesh and physical material for every part: the glass, the liquid, the cap and the label.</p>
+  <section class="section abstract" id="abstract">
     <h2>Abstract</h2>
-    <p>
+    <p id="absText">
       Reconstructing transparent objects from posed images is challenging because refraction violates straight-line multi-view consistency.
       Even everyday objects, like a glass of white wine, can be complex, due to strong refraction, multiple transparent materials, and tinting.
       Here, internal interfaces are difficult to infer from appearance alone, and refracted rays are highly sensitive to small changes in geometry, making local optimization highly dependent on initialization and prone to converge to poor local minima.
@@ -430,10 +444,12 @@
       The agent&rsquo;s interior initialization and object-specific parametrization enable reconstruction of complex transparent objects for which existing local optimization methods fail.
       On a large dataset, Glassmaker improves PSNR by 2.26&nbsp;dB and reduces chamfer distance by a factor of 5.7 compared with the strongest competitor.
     </p>
+    <button class="more" id="absMore" hidden aria-controls="absText" aria-expanded="false">Read the full abstract</button>
   </section>
 
-  <section class="section">
+  <section class="section" id="pipeline">
     <h2>Pipeline</h2>
+    <div class="method">
     <figure>
       <a href="./static/images/pipeline.png"><img src="./static/images/pipeline.png" width="2028" height="1096" loading="lazy"
         alt="Glassmaker pipeline: A, agentic initialization; B, coarse global optimization; C, local refinement; output, an editable asset and novel views."></a>
@@ -441,11 +457,12 @@
     </figure>
     <div class="stages">
       <div class="stage"><h3><span>A</span>Agentic initialization</h3>
-        <p>Silhouettes give the outer surface. A vision&ndash;language model agent then builds the inside (walls, liquids, caps) and proposes materials and a few parameters to fit, checking its renders against the photos.</p></div>
+        <p>Silhouettes give the outer surface. A vision&ndash;language model agent builds the inside and proposes materials and a few parameters to fit.</p></div>
       <div class="stage"><h3><span>B</span>Coarse global optimization</h3>
         <p>A gradient-free search fits those parameters over their whole range, so the fit is not trapped in a poor local minimum.</p></div>
       <div class="stage"><h3><span>C</span>Local refinement</h3>
         <p>A differentiable ray tracer moves the mesh vertices to match the photos, recovering surface detail.</p></div>
+    </div>
     </div>
   </section>
 
@@ -453,74 +470,80 @@
     <h2>Comparison with prior methods</h2>
 
     <div class="vswitch" id="resSwitch">
-      <video class="clip" data-autoplay data-pane="synthetic" muted loop playsinline preload="none" width="1920" height="1080"
-        poster="./static/images/posters/synthetic.jpg">
-        <source src="./static/videos/synthetic.mp4" type="video/mp4">
-      </video>
-      <video class="clip" data-autoplay data-pane="real" hidden muted loop playsinline preload="none" width="1920" height="1080"
-        poster="./static/images/posters/real.jpg">
-        <source src="./static/videos/real.mp4" type="video/mp4">
-      </video>
-      <div class="vs-btns" role="group" aria-label="Choose the results to show">
+      <div class="rstage">
+        <video class="clip" data-autoplay data-pane="synthetic" muted loop playsinline preload="none" width="1920" height="1080"
+          poster="./static/images/posters/synthetic.jpg">
+          <source src="./static/videos/synthetic.mp4" type="video/mp4">
+        </video>
+        <video class="clip" data-autoplay data-pane="real" hidden muted loop playsinline preload="none" width="1920" height="1080"
+          poster="./static/images/posters/real.jpg">
+          <source src="./static/videos/real.mp4" type="video/mp4">
+        </video>
+        <div class="pane pane-slider" data-pane="side" hidden>
+          <div class="cmp-grid">
+            <div class="cmp-controls">
+            <div class="ctl">
+              <div class="ctl-lab">Scene</div>
+              <div class="scenes" id="scenes"></div>
+              <div class="scene-name" id="sceneName"></div>
+            </div>
+            <div class="ctl">
+              <div class="ctl-lab">Compare Glassmaker with</div>
+              <div class="chips" id="methods"></div>
+            </div>
+            <div class="ctl">
+              <div class="ctl-lab">Show</div>
+              <div class="seg" id="kinds">
+                <button class="chip on" data-kind="view">Novel view</button>
+                <button class="chip" data-kind="geom">Geometry</button>
+              </div>
+            </div>
+            </div>
+            <div class="cmp" id="cmp">
+              <img class="ours" alt="Glassmaker">
+              <img class="other" alt="">
+              <div class="bar"></div>
+              <div class="knob" role="slider" tabindex="0" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg>
+              </div>
+              <div class="tag l" id="tagL"></div>
+              <div class="tag r" id="tagR"></div>
+            </div>
+          </div>
+        </div>
+        <div class="pane pane-table" data-pane="table" hidden>
+        <div class="table-wrap">
+          <table class="res">
+            <thead>
+              <tr><th></th><th colspan="2">Geometry</th><th colspan="4">Novel view synthesis</th></tr>
+              <tr><th>Method</th><th>CD &darr;</th><th>DMAE &darr;</th><th>PSNR &uarr;</th><th>mPSNR &uarr;</th><th>SSIM &uarr;</th><th>LPIPS &darr;</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Zip-NeRF</td><td>0.222</td><td>1.52</td><td>21.50</td><td>16.68</td><td>0.80</td><td>0.24</td></tr>
+              <tr><td>Splatfacto</td><td>0.171</td><td>12.31</td><td>19.39</td><td>14.81</td><td>0.76</td><td>0.33</td></tr>
+              <tr><td>NU-NeRF</td><td>0.072</td><td>0.66</td><td>20.24</td><td>19.72</td><td>0.72</td><td>0.31</td></tr>
+              <tr><td>TNSR</td><td>0.123</td><td>1.49</td><td>18.65</td><td>11.15</td><td>0.78</td><td>0.19</td></tr>
+              <tr><td>TransparentGS</td><td>0.106</td><td>0.22</td><td>15.83</td><td>11.44</td><td>0.70</td><td>0.32</td></tr>
+              <tr><td>R3F</td><td>0.063</td><td>0.13</td><td>22.01</td><td>17.57</td><td>0.82</td><td>0.18</td></tr>
+              <tr class="ours"><td>Glassmaker (ours)</td><td>0.011</td><td>0.10</td><td>24.27</td><td>19.75</td><td>0.85</td><td>0.12</td></tr>
+            </tbody>
+          </table>
+        </div>
+          <p class="swipe phone-only">Swipe the table for all metrics &rarr;</p>
+        </div>
+      </div>
+      <div class="vs-btns" role="group" aria-label="Choose what to show">
         <button class="vs-btn on" data-pane="synthetic" aria-pressed="true">Synthetic scenes</button>
         <button class="vs-btn" data-pane="real" aria-pressed="false">Real captures</button>
+        <button class="vs-btn" data-pane="side" aria-pressed="false">Side by side</button>
+        <button class="vs-btn" data-pane="table" aria-pressed="false">Numbers</button>
       </div>
       <p class="caption" data-pane="synthetic">Four scenes from all three object categories, on a 360&deg; orbit through the held-out test views.</p>
       <p class="caption" data-pane="real" hidden>The 100 held-out photos along the hand-held capture path: sphere, glass with straw, and rabbit.</p>
+      <p class="caption" data-pane="side" hidden>Drag the handle to compare. Numbers are PSNR of the whole test view (higher is better) or chamfer distance of the recovered mesh (lower is better).</p>
+      <p class="caption" data-pane="table" hidden>Synthetic scenes of the RefRef dataset. CD: two-way chamfer distance (in Blender units; the cylinder is 2 units tall). DMAE: distance-map mean absolute error. mPSNR: PSNR inside the object mask.
+        Zip-NeRF and Splatfacto are general-purpose methods; the others specialize in refractive or reflective objects.</p>
     </div>
-
-    <div class="cmp-grid" style="margin-top:3.5rem">
-      <div class="cmp-controls">
-        <div class="ctl">
-          <div class="ctl-lab">Scene</div>
-          <div class="scenes" id="scenes"></div>
-          <div class="scene-name" id="sceneName"></div>
-        </div>
-        <div class="ctl">
-          <div class="ctl-lab">Compare Glassmaker with</div>
-          <div class="chips" id="methods"></div>
-        </div>
-        <div class="ctl">
-          <div class="ctl-lab">Show</div>
-          <div class="seg" id="kinds">
-            <button class="chip on" data-kind="view">Novel view</button>
-            <button class="chip" data-kind="geom">Geometry</button>
-          </div>
-        </div>
-        <p class="hint">Drag the handle to compare. Numbers are PSNR of the whole test view (higher is better) or chamfer distance of the recovered mesh (lower is better).</p>
-      </div>
-      <div class="cmp" id="cmp">
-        <img class="ours" alt="Glassmaker">
-        <img class="other" alt="">
-        <div class="bar"></div>
-        <div class="knob" role="slider" tabindex="0" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg>
-        </div>
-        <div class="tag l" id="tagL"></div>
-        <div class="tag r" id="tagR"></div>
-      </div>
-    </div>
-
-    <div class="table-wrap">
-      <table class="res">
-        <thead>
-          <tr><th></th><th colspan="2">Geometry</th><th colspan="4">Novel view synthesis</th></tr>
-          <tr><th>Method</th><th>CD &darr;</th><th>DMAE &darr;</th><th>PSNR &uarr;</th><th>mPSNR &uarr;</th><th>SSIM &uarr;</th><th>LPIPS &darr;</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Zip-NeRF</td><td>0.222</td><td>1.52</td><td>21.50</td><td>16.68</td><td>0.80</td><td>0.24</td></tr>
-          <tr><td>Splatfacto</td><td>0.171</td><td>12.31</td><td>19.39</td><td>14.81</td><td>0.76</td><td>0.33</td></tr>
-          <tr><td>NU-NeRF</td><td>0.072</td><td>0.66</td><td>20.24</td><td>19.72</td><td>0.72</td><td>0.31</td></tr>
-          <tr><td>TNSR</td><td>0.123</td><td>1.49</td><td>18.65</td><td>11.15</td><td>0.78</td><td>0.19</td></tr>
-          <tr><td>TransparentGS</td><td>0.106</td><td>0.22</td><td>15.83</td><td>11.44</td><td>0.70</td><td>0.32</td></tr>
-          <tr><td>R3F</td><td>0.063</td><td>0.13</td><td>22.01</td><td>17.57</td><td>0.82</td><td>0.18</td></tr>
-          <tr class="ours"><td>Glassmaker (ours)</td><td>0.011</td><td>0.10</td><td>24.27</td><td>19.75</td><td>0.85</td><td>0.12</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="swipe phone-only">Swipe the table for all metrics &rarr;</p>
-    <p class="caption">Synthetic scenes of the RefRef dataset. CD: two-way chamfer distance (in Blender units; the cylinder is 2 units tall). DMAE: distance-map mean absolute error. mPSNR: PSNR inside the object mask.
-      Zip-NeRF and Splatfacto are general-purpose methods; the others specialize in refractive or reflective objects.</p>
   </section>
 
   <section class="section" id="explore">
@@ -548,7 +571,7 @@
   <section class="section" id="editing">
     <h2>Reusing the reconstructions</h2>
     <p class="caption lead">Glassmaker&rsquo;s output is an explicit mesh with physical materials, so it can be edited and rendered like any hand-made 3D asset.</p>
-    <div class="narrow">
+    <div class="reuse">
       <video class="clip" data-autoplay muted loop playsinline preload="none" width="800" height="800"
         poster="./static/images/posters/reuse.jpg">
         <source src="./static/videos/reuse.mp4" type="video/mp4">
@@ -556,16 +579,6 @@
     </div>
     <p class="caption">Placed in new environments and edited, rendered with standard path tracing.
       The stack at the top left of each scene shows its input views.</p>
-    <div class="edits">
-      <div class="edit" data-obj="beaker">
-        <div class="stack"></div>
-        <div><h3>Beaker</h3><div class="tabs"></div><p class="caption"></p></div>
-      </div>
-      <div class="edit" data-obj="wineglass">
-        <div class="stack"></div>
-        <div><h3>Wine glass</h3><div class="tabs"></div><p class="caption"></p></div>
-      </div>
-    </div>
   </section>
 
   <section class="section" id="bibtex">
@@ -594,18 +607,17 @@
   <script>
   // ---- teaser: one clip per object, the camera still at one held-out capture view (compose_a.py): the photo, a wipe to the
   // recovered geometry, the parts apart and back, a wipe to Glassmaker's render, a fade back to the photo; 270 frames at 24 fps.
-  // The steps follow the clip (label on the clip, highlight and progress line on the step) and a click jumps to a step.
+  // The label on the clip names what is shown; the thumbnails change the object.
   (() => {
     const $ = id => document.getElementById(id);
     const OBJ = [{ id: 'straw', name: 'Glass with straw' }, { id: 'wine', name: 'Wine bottle' }, { id: 'perfume', name: 'Perfume' },
                  { id: 'shaker', name: 'Cocktail shaker' }, { id: 'bulb', name: 'Bulb bottle' }];
     const FPS = 24, LAST = 269.99;
-    const SPANS = [[0, 48, 0], [48, 78, 1], [78, 180, 2], [180, 204, 1], [204, 264, 3], [264, 270, 0]];   // [from, to) frame, step
-    const JUMP = [0, 60, 78, 216];                                                                         // where each step starts
+    const SPANS = [[0, 48, 0], [48, 78, 1], [78, 180, 2], [180, 204, 1], [204, 264, 3], [264, 270, 0]];   // [from, to) frame, label
     const LABEL = ['Photo', 'Geometry', 'Parts', 'Glassmaker render'];
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const v = $('hVid'), tag = $('hTag'), steps = [...document.querySelectorAll('#hSteps .step')], bars = steps.map(b => b.querySelector('.bar'));
-    let obj = 'straw', onScreen = true, held = still, raf = 0;
+    const v = $('hVid'), tag = $('hTag');
+    let obj = 'straw', onScreen = true, held = still;
     window.__teaserObj = obj;
 
     const objsEl = $('hObjs');
@@ -613,30 +625,22 @@
       const b = document.createElement('button');
       b.className = 'obj' + (o.id === obj ? ' on' : ''); b.dataset.id = o.id; b.title = o.name;
       b.setAttribute('aria-label', o.name); b.setAttribute('aria-pressed', o.id === obj);
-      b.innerHTML = `<img src="./static/images/teaser/${o.id}_thumb.jpg" alt="" width="200" height="200">`;
+      b.innerHTML = `<img src="./static/images/teaser/${o.id}_thumb.jpg" srcset="./static/images/teaser/${o.id}_thumb.jpg 200w, ./static/images/teaser/${o.id}.jpg 800w" sizes="200px" alt="" width="200" height="200"><span class="nm">${o.name}</span>`;
       b.onclick = () => pick(o.id);
-      objsEl.appendChild(b);
+      objsEl.insertBefore(b, objsEl.querySelector('.go3d-tile'));
     });
 
     const draw = () => {
       const f = Math.min(LAST, (v.currentTime || 0) * FPS);
-      const sp = SPANS.find(([a, b]) => f >= a && f < b) || SPANS[0], s = sp[2];
+      const s = (SPANS.find(([a, b]) => f >= a && f < b) || SPANS[0])[2];
       if (tag.textContent !== LABEL[s]) tag.textContent = LABEL[s];
-      steps.forEach((b, i) => b.classList.toggle('on', i === s));
-      bars.forEach((el, i) => { el.style.width = i === s ? `${((f - sp[0]) / (sp[1] - sp[0]) * 100).toFixed(1)}%` : '0'; });
     };
-    const loop = () => { draw(); raf = v.paused ? 0 : requestAnimationFrame(loop); };
-    v.addEventListener('play', () => { if (!raf) raf = requestAnimationFrame(loop); });
-    ['seeked', 'pause', 'loadeddata'].forEach(e => v.addEventListener(e, draw));
+    ['timeupdate', 'seeked', 'loadeddata'].forEach(e => v.addEventListener(e, draw));
     const play = () => { if (!held && onScreen) v.play().catch(() => {}); };
     if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => {
       onScreen = e.isIntersecting; if (onScreen) play(); else v.pause();
     }), { threshold: 0.25 }).observe(v);
     v.addEventListener('click', () => { held = !v.paused; if (held) v.pause(); else { held = false; play(); } });
-    steps.forEach((b, i) => b.onclick = () => {
-      v.currentTime = (JUMP[i] + 0.5) / FPS; draw();
-      if (!still) { held = false; play(); }
-    });
 
     function pick(id) {
       if (id === obj) return;
@@ -646,8 +650,10 @@
       v.poster = `./static/images/teaser/${id}.jpg`; v.src = `./static/videos/teaser/${id}.mp4`;
       held = still; play(); draw();
     }
-    // "Explore in 3D": the link scrolls down; the viewer opens this object (or starts with it, if it has not loaded yet)
-    $('hGo3d').addEventListener('click', () => { if (window.__viewer && window.__viewer.open) window.__viewer.open(obj); });
+    // "Explore in 3D" (the tile, or the link on narrow screens): scrolls down; the viewer opens this object (or starts with it)
+    document.querySelectorAll('#teaser a[href="#explore"]').forEach(a => a.addEventListener('click', () => {
+      if (window.__viewer && window.__viewer.open) window.__viewer.open(obj);
+    }));
     draw(); play();
   })();
 
@@ -664,6 +670,36 @@
       btn.onclick = () => navigator.clipboard.writeText(bib.textContent.trim())
         .then(() => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy'; }, 1500); }).catch(() => {});
     }
+  })();
+
+  // ---- abstract: its first three lines, and a button for the rest
+  (() => {
+    const p = document.getElementById('absText'), b = document.getElementById('absMore');
+    p.classList.add('clamp');
+    const fit = () => { if (p.classList.contains('clamp')) b.hidden = p.scrollHeight <= p.clientHeight + 2; };
+    b.onclick = () => {
+      const open = !p.classList.toggle('clamp');
+      b.setAttribute('aria-expanded', open); b.textContent = open ? 'Show less' : 'Read the full abstract';
+      if (!open) p.scrollIntoView({ block: 'nearest' });
+    };
+    fit(); addEventListener('resize', fit); addEventListener('load', fit);
+  })();
+
+  // ---- section menu: shown once the header's buttons have scrolled away; marks the section on screen
+  (() => {
+    const nav = document.getElementById('nav'), top = document.getElementById('links');
+    const set = on => { nav.classList.toggle('show', on); nav.inert = !on; };
+    set(false);
+    if (!('IntersectionObserver' in window)) return;
+    new IntersectionObserver(([e]) => set(!e.isIntersecting && e.boundingClientRect.top < 0)).observe(top);
+    const items = [...nav.querySelectorAll('a:not(.home)')], secs = items.map(a => document.querySelector(a.getAttribute('href')));
+    const seen = new Map();
+    const sio = new IntersectionObserver(es => {
+      es.forEach(e => seen.set(e.target, e.isIntersecting));
+      const k = secs.findIndex(x => seen.get(x));
+      items.forEach((a, n) => a.classList.toggle('on', n === k));
+    }, { rootMargin: '-35% 0px -60% 0px' });
+    secs.forEach(x => sio.observe(x));
   })();
   </script>
 
@@ -683,10 +719,10 @@
     }), { threshold: 0.25 });
     clips.forEach(v => vio ? vio.observe(v) : (v.preload = 'auto', v.play().catch(() => {})));
 
-    // ---- results player: the button shows its video and caption; the on-screen player above starts the shown video
+    // ---- comparison: a button shows its pane (a video, the slider or the table) and caption; a shown video starts
     const sw = document.getElementById('resSwitch');
     sw.querySelectorAll('.vs-btn').forEach(b => b.addEventListener('click', () => {
-      const pane = b.dataset.pane;
+      const pane = b.dataset.pane, y0 = b.getBoundingClientRect().top;
       sw.querySelectorAll('.vs-btn').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
       sw.querySelectorAll('[data-pane]:not(.vs-btn)').forEach(el => {
         const show = el.dataset.pane === pane;
@@ -695,6 +731,9 @@
           else { el.pause(); el.hidden = true; }
         } else el.hidden = !show;
       });
+      // on a phone the panes differ in height: keep the buttons where the finger is
+      const dy = b.getBoundingClientRect().top - y0;
+      if (Math.abs(dy) > 1) scrollBy({ top: dy, behavior: 'instant' });
     }));
 
     // ---- comparison slider
@@ -790,53 +829,6 @@
     const cio = io(es => es.forEach(e => { if (e.isIntersecting) { cio.disconnect(); if (!still) setTimeout(sweep, 400); } }), { threshold: 0.6 });
     if (cio) cio.observe(cmp);
 
-    // ---- editing: four versions per object, cycling on their own until one is picked
-    const EDITS = {
-      beaker: [['recon', 'Original', 'The beaker as reconstructed from photos.'],
-               ['material', 'Material', 'The liquid&rsquo;s refractive index changed to that of glycerol.'],
-               ['color', 'Color', 'The liquid&rsquo;s color changed.'],
-               ['env', 'New scene', 'Rendered in a new environment.']],
-      wineglass: [['recon', 'Original', 'The wine glass as reconstructed from photos.'],
-                  ['material', 'Material', 'The wine made opaque by raising its absorption.'],
-                  ['color', 'Color', 'The wine&rsquo;s color changed.'],
-                  ['env', 'New scene', 'Rendered in a new environment.']],
-    };
-    const CYCLE = 3000;
-    document.querySelectorAll('.edit').forEach(card => {
-      const obj = card.dataset.obj, list = EDITS[obj];
-      const stack = card.querySelector('.stack'), tabs = card.querySelector('.tabs'), cap = card.querySelector('.caption');
-      tabs.style.setProperty('--cycle', CYCLE + 'ms');
-      list.forEach(([k, label], i) => {
-        const im = document.createElement('img');
-        im.src = `./static/images/edit/${obj}_${k}.jpg`; im.alt = `${obj}: ${label}`; im.loading = 'lazy';
-        stack.appendChild(im);
-        const b = document.createElement('button');
-        b.className = 'tab'; b.textContent = label;
-        b.onclick = () => { card.dataset.picked = '1'; stop(); show(i); };
-        tabs.appendChild(b);
-      });
-      let cur = 0, timer = null;
-      const show = i => {
-        cur = i;
-        stack.querySelectorAll('img').forEach((im, j) => im.classList.toggle('on', j === i));
-        tabs.querySelectorAll('.tab').forEach((b, j) => {
-          b.classList.remove('on'); void b.offsetWidth;  // restart the progress line
-          b.classList.toggle('on', j === i);
-        });
-        cap.innerHTML = list[i][2];
-      };
-      const stop = () => { clearInterval(timer); timer = null; tabs.classList.remove('auto'); };
-      const start = () => {
-        if (still || timer) return;
-        tabs.classList.add('auto'); show(cur);
-        timer = setInterval(() => show((cur + 1) % list.length), CYCLE);
-      };
-      show(0);
-      const eio = io(es => es.forEach(e => {
-        if (e.isIntersecting && !card.dataset.picked) start(); else if (!e.isIntersecting) { clearInterval(timer); timer = null; tabs.classList.remove('auto'); }
-      }), { threshold: 0.5 });
-      if (eio) eio.observe(card);
-    });
   })();
   </script>
 </body>
