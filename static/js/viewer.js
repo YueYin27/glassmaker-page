@@ -3,18 +3,18 @@
 // Each model is a Draco GLB (one mesh per part) plus a JSON sidecar with the part's fitted material:
 // kind (glass / diffuse / metal), refractive index, colour, and absorption per model unit.
 // No lighting simulation: plain shading with a light that follows the camera.
-// The viewer lives in the teaser's geometry tile (hidden until "Rotate in 3D"): three.js loads when the reader reaches for
-// that button (window.__viewerStart) or the viewer comes on screen, and window.__viewer.pose() puts the camera at a
-// capture view, so the shape turns from exactly where the paused clips stopped.
+// three.js loads when the viewer comes near the screen. Each object opens at the camera of one held-out photo (the one
+// the teaser shows, <id>_cams.json), with that photo in a corner of the viewer; a click on it returns to that view.
+// The shape turns only when the reader turns it.
 
 const OBJECTS = [
-  { id: 'straw', label: 'Glass with straw' },
-  { id: 'wine', label: 'Wine bottle' },
-  { id: 'perfume', label: 'Perfume' },
-  { id: 'shaker', label: 'Cocktail shaker' },
-  { id: 'bulb', label: 'Bulb bottle' },
+  { id: 'straw', label: 'Glass with straw', view: 94 },   // view: the held-out capture view it opens at
+  { id: 'wine', label: 'Wine bottle', view: 93 },
+  { id: 'perfume', label: 'Perfume', view: 83 },
+  { id: 'shaker', label: 'Cocktail shaker', view: 67 },
+  { id: 'bulb', label: 'Bulb bottle', view: 84 },
 ];
-const BASE = './static/models/';
+const BASE = './static/models/', PHOTOS = './static/images/teaser/';
 // three.js as jsDelivr's ES-module bundles: the add-ons import the core by full URL, so no import map is needed
 // (Safari before 16.4 has none). One version for all, so they share one copy of the core.
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.187.0/+esm';
@@ -68,7 +68,6 @@ const near = new IntersectionObserver(es => {
   if (!started && es.some(e => e.isIntersecting)) { started = true; near.disconnect(); start().catch(fail); }
 }, { rootMargin: '400px 0px' });
 near.observe(box);
-window.__viewerStart = () => { if (!started) { started = true; near.disconnect(); start().catch(fail); } };
 
 function fail(e) {
   console.error(e);
@@ -95,8 +94,7 @@ async function start() {
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
   controls.minDistance = 0.15; controls.maxDistance = 6;   // (capture cameras stand about 0.5 from the object) controls.maxPolarAngle = Math.PI * 0.85;
-  controls.autoRotate = !still && !MANUAL; controls.autoRotateSpeed = 1.2;
-  controls.addEventListener('start', () => { controls.autoRotate = false; });   // the reader takes over
+  controls.autoRotate = false;   // it turns only when the reader turns it
 
   const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
   const loader = new GLTFLoader().setDRACOLoader(draco);
@@ -248,13 +246,33 @@ async function start() {
   }
 
   // ---- UI
-  const objEl = $('vObjects');   // (none on the page: the teaser's object buttons choose, through window.__viewer.select)
+  const objEl = $('vObjects');
   const mark = (el, b) => el.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
   if (objEl) OBJECTS.forEach(o => {
     const b = document.createElement('button'); b.className = 'chip'; b.textContent = o.label; b.dataset.id = o.id;
-    b.onclick = () => { if (cur && cur.id === o.id) return; mark(objEl, b); show(o.id).catch(fail); };
+    b.onclick = () => { if (cur && cur.id === o.id) return; open(o.id).catch(fail); };
     objEl.appendChild(b);
   });
+
+  // ---- the photo view: each object opens at its held-out photo's camera, the photo in the corner leads back to it
+  const camsCache = new Map();
+  const camsOf = id => { if (!camsCache.has(id)) camsCache.set(id, fetch(BASE + id + '_cams.json').then(r => r.json())); return camsCache.get(id); };
+  const insetBtn = $('vInset'), insetImg = $('vInsetImg');
+  async function toPhoto(id) {
+    const o = OBJECTS.find(x => x.id === id), c = await camsOf(id);
+    if (!cur || cur.id !== id || !o || o.view == null) return;
+    api.pose(c.cams[Math.min(o.view, c.cams.length - 1)], c.fovy, c.shift, c.k);
+  }
+  async function open(id) {
+    if (objEl) mark(objEl, objEl.querySelector(`[data-id="${id}"]`));
+    if (insetBtn) insetBtn.hidden = true;
+    camsOf(id).catch(() => {});
+    if (!cur || cur.id !== id) await show(id);
+    if (!cur || cur.id !== id) return;
+    await toPhoto(id);
+    if (insetBtn && cur && cur.id === id) { insetImg.src = `${PHOTOS}${id}.jpg`; insetBtn.hidden = false; }
+  }
+  if (insetBtn) insetBtn.onclick = () => { if (cur) toPhoto(cur.id); };
   $('vMode').querySelectorAll('.chip').forEach(b => b.onclick = () => {
     if (!cur || mode === b.dataset.mode) return;
     mode = b.dataset.mode; mark($('vMode'), b); applyMode(true); posed = false; frame(false);
@@ -303,9 +321,9 @@ async function start() {
 
   // ?manual (testing): no animation loop; window.__viewer.draw(n) draws n frames and waits for the GPU
   const gl = renderer.getContext();
-  window.__viewer = {
+  const api = window.__viewer = {
     draw(n = 1) { for (let i = 0; i < n; i++) { controls.update(); renderer.render(scene, camera); } gl.finish(); return n; },
-    select: id => show(id), current: () => cur && cur.id, mode: m => $('vMode').querySelector(`[data-mode="${m}"]`).click(),
+    select: id => show(id), open: id => open(id).catch(fail), current: () => cur && cur.id, mode: m => $('vMode').querySelector(`[data-mode="${m}"]`).click(),
     // put the camera at a capture view, assembled: c2w = 16 numbers (row major, OpenGL axes) in the capture frame;
     // k = model units per capture unit (0.1); shift = the move the GLB export applied in the model's z-up frame
     // (footprint centred, lowest point at 0); fovy in degrees
@@ -340,8 +358,7 @@ async function start() {
   });
 
   const first = window.__teaserObj || OBJECTS[0].id;   // the object the teaser shows
-  if (objEl) mark(objEl, objEl.querySelector(`[data-id="${first}"]`));
-  await show(first);
+  await open(first);
   // warm the cache for the other objects once the first is up
   setTimeout(() => OBJECTS.filter(o => o.id !== first).forEach(o => fetchModel(o.id).catch(() => {})), 1500);
 }
