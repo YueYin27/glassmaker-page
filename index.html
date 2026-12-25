@@ -70,25 +70,23 @@
     *, *::before, *::after { box-sizing: border-box; }
     a { color: var(--link); }
 
-    /* title, authors and logo: the sizes of the RefRef page */
-    h1 {
-      font-family: 'Castoro', Georgia, serif;
-      font-size: 2.8rem; font-weight: bold; line-height: 1.125; color: var(--heading);
-      font-size: min(2.8rem, calc((100vw - 2.5rem) / 19.8));   /* RefRef's 2.8rem, smaller only when needed to keep two lines */
-      text-align: center; margin: 0 0 1.1rem; max-width: 960px;
+    /* title row: on the left the cat, as tall as both lines, on the right the ANU logo at two thirds of that; the side
+       columns are equally wide, so the title itself stays on the page's centre line */
+    .masthead {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: .5em; margin: 0 0 1.1rem;
+      font-size: 2.8rem; font-size: min(2.8rem, calc((100vw - 2.5rem) / 27.6));   /* RefRef's 2.8rem, smaller only when needed to keep one row */
     }
+    h1 { font-family: 'Castoro', Georgia, serif; font-size: 1em; font-weight: bold; line-height: 1.125; color: var(--heading); text-align: center; margin: 0; }
     h1 .line { white-space: nowrap; }
-    .title-logo { height: 1.5em; width: auto; vertical-align: middle; margin: -.25em .35em -.25em 0; }   /* the glassblowing cat */
-    .authors { font-family: 'Jost', sans-serif; font-size: 1.25rem; line-height: 1.5; text-align: center; max-width: 960px; }
+    .title-logo { justify-self: end; height: 2.35em; width: auto; }   /* the glassblowing cat */
+    .affil-logo { justify-self: start; line-height: 0; }
+    .affil-logo img { height: 1.55em; width: auto; }
+    .affil-logo .logo-dark, [data-theme="dark"] .affil-logo .logo-light { display: none; }
+    [data-theme="dark"] .affil-logo .logo-dark { display: inline; }
+    .authors { font-family: 'Jost', sans-serif; font-size: 1.25rem; line-height: 1.5; text-align: center; margin: 0 0 1.25rem; }
     .author-block { display: inline-block; margin: 0 .45em; }
     .authors a { text-decoration: none; }
     .authors a:hover { text-decoration: underline; }
-    /* the authors and the ANU logo share one row */
-    .byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1.6rem; margin: 0 0 1.5rem; }
-    .affil-logo { font-size: 1.25rem; line-height: 0; padding-left: 1.6rem; border-left: 1px solid var(--line); }
-    .affil-logo img { height: 2.9em; width: auto; vertical-align: middle; }
-    .affil-logo .logo-dark, [data-theme="dark"] .affil-logo .logo-light { display: none; }
-    [data-theme="dark"] .affil-logo .logo-dark { display: inline; }
 
     /* day/night button: the RefRef page's */
     .theme-toggle { position: fixed; top: 20px; right: 20px; z-index: 100; }
@@ -364,6 +362,12 @@
     .phone-only { display: none; }
     .swipe { text-align: right; color: var(--muted); font-size: .82rem; margin: .4rem 0 0; }
 
+    @media (max-width: 940px) {   /* the two logos move above the title */
+      .masthead { grid-template-columns: auto auto; justify-content: center; gap: 1rem 1.25rem; font-size: min(2.8rem, calc((100vw - 2.5rem) / 17.4)); }
+      h1 { grid-column: 1 / -1; grid-row: 2; }
+      .title-logo { height: min(96px, calc((100vw - 3.75rem) / 3.6)); }
+      .affil-logo img { height: min(64px, calc((100vw - 3.75rem) / 5.4)); }
+    }
     @media (max-width: 860px) {
       .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "media" "real" "synthetic"; gap: .75rem; }
       .objs-col { gap: .35rem; }
@@ -390,10 +394,7 @@
       .phone-only { display: block; }
       .vs-btns { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
       .vs-btn { min-width: 0; font-size: .95rem; padding: .6rem .8rem; }
-      .byline { flex-direction: column; gap: .7rem; }
-      .authors, .affil-logo { font-size: 1.05rem; }   /* in step with the smaller two-line title */
-      .affil-logo { padding-left: 0; border-left: 0; }
-      .affil-logo img { height: 3.2em; }
+      .authors { font-size: 1.05rem; margin-bottom: 1.1rem; }   /* in step with the smaller two-line title */
       .tag { font-size: .74rem; top: 6px; } .tag.l { left: 6px; } .tag.r { right: 6px; }
       .links { gap: .4rem; }
       .btn { font-size: .85rem; padding: .45rem .75rem; gap: .35rem; }
@@ -418,15 +419,14 @@
     <a class="home" href="#top"><img src="./static/images/logo.png" width="360" height="240" alt=""><span>Glassmaker</span></a>
     <a class="nav-abs" href="#abstract">Abstract</a><a href="#pipeline">Pipeline</a><a href="#compare">Results</a><a href="#explore">3D</a><a href="#editing">Editing</a><a href="#bibtex">BibTeX</a>
   </nav>
-  <h1><span class="line"><img class="title-logo" src="./static/images/logo.png" width="360" height="240" alt="">Glassmaker: Reconstructing Complex</span><br><span class="line">Transparent Objects From Images</span></h1>
-  <div class="byline">
-    <div class="authors">
-      <span class="author-block"><a href="https://yueyin27.github.io/" target="_blank" rel="noopener">Yue Yin</a></span>
-      <span class="author-block"><a href="https://sites.google.com/view/djcampbell" target="_blank" rel="noopener">Dylan Campbell</a></span>
-    </div>
-    <div class="affil-logo">
-      <a href="https://www.anu.edu.au/" target="_blank" rel="noopener"><img class="logo-light" src="./static/images/ANU_light.png" width="908" height="292" alt="Australian National University"><img class="logo-dark" src="./static/images/ANU_dark.png" width="908" height="293" alt="Australian National University"></a>
-    </div>
+  <div class="masthead">
+    <img class="title-logo" src="./static/images/logo.png" width="360" height="240" alt="">
+    <h1><span class="line">Glassmaker: Reconstructing Complex</span><br><span class="line">Transparent Objects From Images</span></h1>
+    <a class="affil-logo" href="https://www.anu.edu.au/" target="_blank" rel="noopener"><img class="logo-light" src="./static/images/ANU_light.png" width="908" height="292" alt="Australian National University"><img class="logo-dark" src="./static/images/ANU_dark.png" width="908" height="293" alt="Australian National University"></a>
+  </div>
+  <div class="authors">
+    <span class="author-block"><a href="https://yueyin27.github.io/" target="_blank" rel="noopener">Yue Yin</a></span>
+    <span class="author-block"><a href="https://sites.google.com/view/djcampbell" target="_blank" rel="noopener">Dylan Campbell</a></span>
   </div>
   <!-- the paper's arXiv id goes in data-arxiv: the Paper and arXiv buttons then link to it -->
   <div class="links" id="links" data-arxiv="2612.39476" data-code="">
