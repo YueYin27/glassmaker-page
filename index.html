@@ -268,7 +268,6 @@
       font-size: 1.75rem; font-weight: bold; line-height: 1.3;
       text-align: center; margin: 0 0 1.25rem; color: var(--heading);
     }
-    .lead { margin: 0 auto 1.5rem; max-width: 760px; }
     .abstract p {
       font-size: 1.05rem; line-height: 1.65;
       text-align: justify; hyphens: auto; margin: 0;
@@ -605,7 +604,6 @@
         <button class="vs-btn" data-pane="side" aria-pressed="false">Side by side</button>
         <button class="vs-btn" data-pane="table" aria-pressed="false">Numbers</button>
       </div>
-      <p class="caption" data-pane="synthetic">Four scenes from all three object categories, on a 360&deg; orbit through the held-out test views.</p>
       <p class="caption" data-pane="real" hidden>The 100 held-out photos along the hand-held capture path: sphere, glass with straw, and rabbit.</p>
       <p class="caption" data-pane="side" hidden>Drag the handle to compare. Numbers are PSNR of the whole test view (higher is better) or chamfer distance of the recovered mesh (lower is better).</p>
       <p class="caption" data-pane="table" hidden>Synthetic scenes of the RefRef dataset. CD: two-way chamfer distance (in Blender units; the cylinder is 2 units tall). DMAE: distance-map mean absolute error. mPSNR: PSNR inside the object mask.
@@ -637,15 +635,12 @@
 
   <section class="section" id="editing">
     <h2>Reusing the reconstructions</h2>
-    <p class="caption lead">Glassmaker&rsquo;s output is an explicit mesh with physical materials, so it can be edited and rendered like any hand-made 3D asset.</p>
     <div class="reuse">
       <video class="clip" data-autoplay muted loop playsinline preload="none" width="800" height="800"
         poster="./static/images/posters/reuse.jpg">
         <source src="./static/videos/reuse.mp4" type="video/mp4">
       </video>
     </div>
-    <p class="caption">Placed in new environments and edited, rendered with standard path tracing.
-      The stack at the top left of each scene shows its input views.</p>
   </section>
 
   <section class="section" id="bibtex">
