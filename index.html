@@ -314,7 +314,7 @@
     .v-touch span { padding: .4rem .9rem; border-radius: 6px; background: #363636; color: #fff; font-size: .85rem; }
     .v-done { position: absolute; right: 10px; top: 10px; z-index: 3; display: none; }
     .inset {
-      position: absolute; left: 12px; bottom: 12px; z-index: 4; width: min(22%, 150px); padding: 0; cursor: pointer;
+      position: absolute; left: 12px; bottom: 12px; z-index: 2; width: min(22%, 150px); pointer-events: none;
       border: 2px solid #fff; border-radius: 8px; overflow: hidden; background: #131518; box-shadow: 0 2px 10px rgba(0,0,0,.25);
     }
     .inset img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
@@ -322,7 +322,7 @@
       position: absolute; left: 0; right: 0; bottom: 0; padding: .2rem .3rem; font: inherit; font-size: .72rem;
       background: rgba(30,30,30,.72); color: #fff;
     }
-    .inset:focus-visible { outline: 3px solid #3273dc; outline-offset: 2px; }
+    @media (max-width: 600px) { .inset { width: 64px; } .inset span { font-size: .62rem; padding: .1rem .2rem; } }
     .v-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-top: .9rem; }
     .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; margin-top: .9rem; color: var(--text-2); font-size: .9rem; }
     .legend .it { display: inline-flex; align-items: center; gap: .45rem; }
@@ -621,7 +621,7 @@
       <div class="v-hint">Drag to turn &middot; scroll to zoom</div>
       <button class="v-touch" id="vTouch"><span>Tap to turn</span></button>
       <button class="chip on v-done" id="vDone">Done</button>
-      <button class="inset" id="vInset" hidden title="Back to this photo's view"><img id="vInsetImg" alt="The held-out view it starts from"><span>Photo view</span></button>
+      <div class="inset" id="vInset" hidden><img id="vInsetImg" alt="A picture of the object that was not used to reconstruct it"><span>Photo</span></div>
     </div>
     <div class="v-row">
       <div class="chips" id="vObjects" role="group" aria-label="Choose the object"></div>
@@ -631,7 +631,7 @@
       </div>
     </div>
     <div class="legend" id="vLegend"></div>
-    <p class="credit">Each object opens at the view of the held-out image in the corner; click the image to return to it. <em>Layers</em> takes the parts apart.
+    <p class="credit">The corner image is a held-out view of the same object. <em>Layers</em> takes the parts apart; choose an object again to reset the view.
       Meshes are simplified for the web; refractive indices are the fitted values.</p>
   </section>
 
@@ -662,7 +662,7 @@
   </section>
 
   <!-- ?v=: a new value with every change of the viewer, so no browser or CDN pairs this page with an older copy -->
-  <script type="module" src="./static/js/viewer.js?v=20261227a"></script>
+  <script type="module" src="./static/js/viewer.js?v=20261228a"></script>
   <script>
     // a browser that cannot run the viewer module at all never replaces the loading text: say so instead
     addEventListener('load', () => setTimeout(() => {

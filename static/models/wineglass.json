@@ -1,7 +1,6 @@
 {
  "id": "wineglass",
  "label": "Wine glass",
- "source": "/home/projects/u7535192/projects/glassmith/scratch/site_shot/teaser_s/hf/x/home/projects/u7535192/projects/glassmith/runs/v9froom/wine_glass_sphere/c_bs2/c2/c5_fullv/denoised",
  "units": "model units (absorption per unit)",
  "size_xyz_zup": [
   0.14786666631698608,

@@ -1,7 +1,6 @@
 {
  "id": "shaker",
  "label": "Cocktail shaker",
- "source": "/home/projects/u7535192/projects/glassmith/runs/v9f24nk/real_puzzle_table_cocktail_shaker/c_opq/c2/c5_fullv/denoised",
  "units": "model units (absorption per unit)",
  "size_xyz_zup": [
   0.1186477392911911,

@@ -1,7 +1,6 @@
 {
  "id": "reed",
  "label": "Reed diffuser",
- "source": "/home/projects/u7535192/projects/glassmith/scratch/site_shot/teaser_s/hf/x/home/projects/u7535192/projects/glassmith/runs/v9froom/reed_diffuser_sphere/c_bs2/c2/c1_coarse/denoised",
  "units": "model units (absorption per unit)",
  "size_xyz_zup": [
   0.14675717055797577,

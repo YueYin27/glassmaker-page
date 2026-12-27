@@ -3,21 +3,20 @@
 // Each model is a Draco GLB (one mesh per part) plus a JSON sidecar with the part's fitted material:
 // kind (glass / diffuse / metal), refractive index, colour, and absorption per model unit.
 // No lighting simulation: plain shading with a light that follows the camera.
-// three.js loads when the viewer comes near the screen. Each object opens at the camera of one held-out view (the one
-// the teaser shows, <id>_cams.json: a photo, or a synthetic scene's ground truth), with that image in a corner of the
-// viewer; a click on it returns to that view.
-// The shape turns only when the reader turns it.
+// three.js loads when the viewer comes near the screen. Each object opens centred, as large as it can be with all of it in
+// the window from any side; a picture of it (a held-out photo, or a synthetic scene's ground truth) stands in the corner.
+// The shape turns only when the reader turns it; a click on its button brings the opening view back.
 
-const OBJECTS = [
-  { id: 'straw', label: 'Glass with straw', set: 'real', view: 94 },   // view: the held-out view it opens at
-  { id: 'wine', label: 'Wine bottle', set: 'real', view: 93 },
-  { id: 'perfume', label: 'Perfume', set: 'real', view: 83 },
-  { id: 'shaker', label: 'Cocktail shaker', set: 'real', view: 67 },
-  { id: 'bulb', label: 'Bulb bottle', set: 'real', view: 84 },
-  { id: 'reed', label: 'Reed diffuser', set: 'synthetic', view: 38 },   // RefRef textured-sphere scenes
-  { id: 'wineglass', label: 'Wine glass', set: 'synthetic', view: 75 },
-  { id: 'pyramid', label: 'Coloured pyramid', set: 'synthetic', view: 26 },
-  { id: 'torus', label: 'Torus', set: 'synthetic', view: 10 },
+const OBJECTS = [   // turn: radians about the vertical axis that bring its label, or its open side, to the front
+  { id: 'straw', label: 'Glass with straw', set: 'real' },
+  { id: 'wine', label: 'Wine bottle', set: 'real' },
+  { id: 'perfume', label: 'Perfume', set: 'real' },
+  { id: 'shaker', label: 'Cocktail shaker', set: 'real' },
+  { id: 'bulb', label: 'Bulb bottle', set: 'real', turn: 3.85 },
+  { id: 'reed', label: 'Reed diffuser', set: 'synthetic' },   // RefRef textured-sphere scenes
+  { id: 'wineglass', label: 'Wine glass', set: 'synthetic' },
+  { id: 'pyramid', label: 'Coloured pyramid', set: 'synthetic' },
+  { id: 'torus', label: 'Torus', set: 'synthetic', turn: -1.65 },
 ];
 const BASE = './static/models/', PHOTOS = './static/images/teaser/';
 // three.js as jsDelivr's ES-module bundles: the add-ons import the core by full URL, so no import map is needed
@@ -110,7 +109,6 @@ async function start() {
   head.position.set(0.6, 1.0, 0.4); camera.add(head); camera.add(head.target); head.target.position.set(0, 0, -1);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
-  controls.minDistance = 0.15; controls.maxDistance = 6;   // (capture cameras stand about 0.5 from the object) controls.maxPolarAngle = Math.PI * 0.85;
   controls.autoRotate = false;   // it turns only when the reader turns it
 
   const newLoader = () => new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/'));
@@ -156,14 +154,14 @@ async function start() {
   }
 
   // ---- state
-  let cur = null, mode = 'whole', token = 0, anim = null, posed = false;   // posed: at a capture view, which a resize keeps
+  let cur = null, mode = 'whole', token = 0, anim = null;
   const cache = new Map(), mats = new Map();
 
   const parse = buf => tries(() => { const l = loader; return l.parseAsync(buf, BASE).catch(e => { if (loader === l) loader = newLoader(); throw e; }); });   // (a Draco loader whose decoder did not arrive stays broken)
   const fetchModel = id => keep(cache, id, () => Promise.all([get(BASE + id + '.glb', 'arrayBuffer').then(parse), get(BASE + id + '.json', 'json')]));
 
   async function show(id) {
-    const my = ++token; posed = false;
+    const my = ++token;
     say('Loading the model…');
     const [gltf, meta] = await fetchModel(id);
     if (my !== token) return;
@@ -178,8 +176,8 @@ async function start() {
       if (k == null || !parts[k]) return;
       parts[k].meshes.push(o);
     });
-    group.position.set(0, 0, 0); group.scale.setScalar(1); group.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(group), s = 1 / (bb.max.y - bb.min.y);
+    group.position.set(0, 0, 0); group.scale.setScalar(1); group.rotation.y = OBJECTS.find(o => o.id === id).turn || 0; group.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(group), s = 1 / Math.max(...bb.getSize(new THREE.Vector3()).toArray());   // its longest side becomes 1
     group.scale.setScalar(s); group.position.y = -bb.min.y * s;
     parts.forEach(p => { p.role = p.kind !== 'glass' ? 'solid' : p.ior < LIQUID_IOR ? 'liquid' : 'shell'; });
     const bigger = (a, b) => (!a || b.triangles_web > a.triangles_web ? b : a);
@@ -192,12 +190,15 @@ async function start() {
       p.meshes.forEach(m => { m.material = mats.get(key); m.renderOrder = ORDER[p.role]; });
     });
     group.updateMatrixWorld(true);
-    parts.forEach(p => { p.box = new THREE.Box3(); p.meshes.forEach(m => p.box.expandByObject(m)); });
+    const v = new THREE.Vector3();
+    parts.forEach(p => {   // the part's extent and its vertices, assembled, in scene units
+      p.box = new THREE.Box3(); p.pts = [];
+      p.meshes.forEach(m => { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); p.box.expandByPoint(v); p.pts.push(v.x, v.y, v.z); } });
+    });
     scene.add(group);
     cur = { id, meta, group, parts, s, container };
     buildLegend();
-    applyMode(false);
-    frame(true);
+    home();
     say(''); log('shown', id, parts.map(p => `${p.name}:${p.role}:${p.css}`).join(' '));
   }
 
@@ -227,7 +228,7 @@ async function start() {
   function applyMode(animate = true) {
     const { parts } = cur;
     const targets = layoutTargets();
-    const toLocal = v => v.clone().divideScalar(cur.s);   // offsets are in scene units, positions in the scaled group's frame
+    const toLocal = v => v.clone().applyAxisAngle(cur.group.up, -cur.group.rotation.y).divideScalar(cur.s);   // offsets are in scene units, positions in the scaled group's frame
     const goal = (p, i, j) => p.meshes[j].userData.base.clone().add(toLocal(targets[i]));
     cancelAnimationFrame(anim); anim = null;
     if (!animate || still) { parts.forEach((p, i) => p.meshes.forEach((m, j) => m.position.copy(goal(p, i, j)))); return; }
@@ -241,23 +242,49 @@ async function start() {
     anim = requestAnimationFrame(step);
   }
 
-  function frame(reset) {
-    cur.group.updateMatrixWorld(true);
-    // frame the final layout, not the one mid-animation
-    const bb = new THREE.Box3(), targets = layoutTargets();
-    cur.parts.forEach((p, i) => { if (p.box) bb.union(p.box.clone().translate(targets[i])); });
-    const size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
-    const fov = camera.fov * Math.PI / 180, aspect = camera.aspect || 1;
-    const need = Math.max(size.y * 1.35, size.x * 1.3 / aspect) / 2 / Math.tan(fov / 2) + size.z / 2;
-    controls.target.set(c.x, c.y * 0.9, 0);
-    if (reset) {
-      const az = 0.55, el = 0.32;
-      camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(need).add(controls.target);
-    } else {
-      const dir = camera.position.clone().sub(controls.target).normalize();
-      camera.position.copy(controls.target).addScaledVector(dir, need);
+  // Centres what is shown and sets the distance at which all of it just fits. R, L, T, B: the distance that keeps every
+  // vertex inside the right, left, top and bottom edge. Assembled, a vertex counts as the ring it sweeps when the object is
+  // turned about its vertical axis, so no side of it leaves the window. opening: from the standard angle, else (the window
+  // changed size) from where the reader left it.
+  const FILL = 0.86, ANGLE = { whole: [0.55, 0.3], parts: [0.3, 0.3] };   // share of the window; azimuth, elevation (radians)
+  function frame(opening) {
+    controls.enableDamping = false; controls.update(); controls.enableDamping = true;   // ends the spin a drag left behind
+    const targets = layoutTargets(), whole = mode === 'whole', to = controls.target;
+    if (opening) {
+      const bb = new THREE.Box3(); cur.parts.forEach((p, i) => bb.union(p.box.clone().translate(targets[i]))); bb.getCenter(to);
     }
+    const dir = camera.position.clone().sub(to).normalize();
+    const [az, el] = opening ? ANGLE[mode] : [Math.atan2(dir.x, dir.z), Math.asin(dir.y)];
+    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+    const tv = Math.tan(camera.fov * Math.PI / 360) * FILL, th = tv * camera.aspect;
+    let R = 0, L = 0, T = 0, B = 0;
+    cur.parts.forEach((p, i) => {
+      const o = targets[i], P = p.pts;
+      for (let k = 0; k < P.length; k += 3) {
+        const x = P[k] + o.x - to.x, y = P[k + 1] + o.y - to.y, z = P[k + 2] + o.z - to.z;
+        if (whole) {
+          const q = Math.hypot(x, z);
+          R = L = Math.max(R, y * se + q * Math.hypot(1 / th, ce));
+          T = Math.max(T, y * (se + ce / tv) + q * Math.abs(ce - se / tv)); B = Math.max(B, y * (se - ce / tv) + q * Math.abs(ce + se / tv));
+        } else {
+          const r = x * ca - z * sa, h = x * sa + z * ca, u = y * ce - h * se, f = y * se + h * ce;
+          R = Math.max(R, f + r / th); L = Math.max(L, f - r / th); T = Math.max(T, f + u / tv); B = Math.max(B, f - u / tv);
+        }
+      }
+    });
+    if (opening) {   // even margins: up or down, and for a row of layers sideways
+      const dy = (T - B) * tv / (2 * ce), dr = (R - L) * th / 2;
+      to.x += dr * ca; to.y += dy; to.z -= dr * sa;
+      T -= dy * (se + ce / tv); B = T; R = L = (R + L) / 2 - dy * se;
+    }
+    const d = Math.max(R, L, T, B);
+    controls.minDistance = 0.2 * d; controls.maxDistance = 2.5 * d;
+    camera.position.set(sa * ce, se, ca * ce).multiplyScalar(d).add(to);
     controls.update();
+  }
+  function home() {   // the opening view: assembled, centred
+    mode = 'whole'; mark($('vMode'), $('vMode').querySelector('[data-mode="whole"]'));
+    applyMode(false); frame(true);
   }
 
   // ---- UI
@@ -266,52 +293,38 @@ async function start() {
   if (objEl) OBJECTS.forEach((o, i) => {
     if (i && o.set !== OBJECTS[i - 1].set) { const sep = document.createElement('span'); sep.className = 'sep'; sep.setAttribute('aria-hidden', 'true'); objEl.appendChild(sep); }
     const b = document.createElement('button'); b.className = 'chip'; b.textContent = o.label; b.dataset.id = o.id;
-    b.onclick = () => { if (cur && cur.id === o.id && b.classList.contains('on') && !(insetBtn && insetBtn.hidden) && !statusEl.textContent) return; open(o.id).catch(fail); };
+    b.onclick = () => open(o.id).catch(fail);
     objEl.appendChild(b);
   });
 
-  // ---- the photo view: each object opens at its held-out photo's camera, the photo in the corner leads back to it
-  const camsCache = new Map();
-  const camsOf = id => keep(camsCache, id, () => get(BASE + id + '_cams.json', 'json'));
-  const insetBtn = $('vInset'), insetImg = $('vInsetImg');
-  let turned = false;   // the reader has turned the object since it appeared: a late camera file must not move it
-  controls.addEventListener('start', () => { turned = true; });
-  async function toPhoto(id, opening = false) {
-    const o = OBJECTS.find(x => x.id === id), c = await camsOf(id);
-    if (!cur || cur.id !== id || !o || o.view == null || (opening && turned)) return;
-    api.pose(c.cams[Math.min(o.view, c.cams.length - 1)], c.fovy, c.shift, c.k);
-  }
+  const inset = $('vInset'), insetImg = $('vInsetImg');
+  // the corner image: beside the assembled object only, as the layers need the whole width
+  const corner = () => { if (inset) inset.hidden = !(cur && mode === 'whole' && inset.dataset.id === cur.id); };
+  if (insetImg) insetImg.onerror = () => { inset.dataset.id = ''; corner(); };
   let opens = 0;
   const chipOf = id => objEl.querySelector(`[data-id="${id}"]`);
   async function open(id) {
     const my = ++opens;
     if (objEl) mark(objEl, chipOf(id));
-    if (insetBtn) insetBtn.hidden = true;
-    camsOf(id).catch(() => {});
+    if (inset && !(cur && cur.id === id)) inset.hidden = true;
     if (!cur || cur.id !== id) {
       try { await show(id); } catch (e) {   // the object on screen stays; the button tries again
         console.error(e);
         if (my !== opens) return;   // another object was chosen meanwhile
         if (objEl && cur) mark(objEl, chipOf(cur.id));
-        if (insetBtn && cur && insetBtn.dataset.id === cur.id) insetBtn.hidden = false;
+        corner();
         say(`${OBJECTS.find(x => x.id === id).label} could not be downloaded. Check the connection, then choose it again.`, true);
         return;
       }
-    } else { token++; say(''); }   // back to the object on screen: drop a load under way and any message
-    if (my !== opens || !cur || cur.id !== id) return;
-    // without its camera file the object stays in the general view, with no photo in the corner
-    turned = false;
-    try { await toPhoto(id, true); } catch (e) { console.warn(e); return; }
-    if (insetBtn && my === opens && cur && cur.id === id) {
-      const o = OBJECTS.find(x => x.id === id), lab = insetBtn.querySelector('span');
-      if (lab) lab.textContent = o && o.set === 'synthetic' ? 'Ground truth' : 'Photo view';
-      insetImg.src = `${PHOTOS}${id}.jpg`; insetBtn.dataset.id = id; insetBtn.hidden = false;
+    } else { token++; say(''); home(); }   // the object on screen: drop a load under way and any message, back to its opening view
+    if (inset && my === opens && cur && cur.id === id) {
+      inset.querySelector('span').textContent = OBJECTS.find(x => x.id === id).set === 'synthetic' ? 'Ground truth' : 'Photo';
+      inset.dataset.id = id; insetImg.src = `${PHOTOS}${id}.jpg`; corner();
     }
   }
-  if (insetBtn) insetBtn.onclick = () => { if (cur) toPhoto(cur.id).catch(() => {}); };
   $('vMode').querySelectorAll('.chip').forEach(b => b.onclick = () => {
     if (!cur || mode === b.dataset.mode) return;
-    mode = b.dataset.mode; mark($('vMode'), b); applyMode(true); posed = false; frame(false);
+    mode = b.dataset.mode; mark($('vMode'), b); applyMode(true); frame(true); corner();
   });
 
   // one entry per colour and material: parts that share both are listed together
@@ -351,7 +364,7 @@ async function start() {
     if (!r.width || !r.height) return;   // hidden
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
-    if (cur && !posed) frame(false);
+    if (cur) frame(false);
   };
   new ResizeObserver(resize).observe(box); resize();
 
@@ -360,22 +373,6 @@ async function start() {
   const api = window.__viewer = {
     draw(n = 1) { for (let i = 0; i < n; i++) { controls.update(); renderer.render(scene, camera); } gl.finish(); return n; },
     select: id => show(id), open: id => open(id).catch(fail), current: () => cur && cur.id, mode: m => $('vMode').querySelector(`[data-mode="${m}"]`).click(),
-    // put the camera at a capture view, assembled: c2w = 16 numbers (row major, OpenGL axes) in the capture frame;
-    // k = model units per capture unit (0.1); shift = the move the GLB export applied in the model's z-up frame
-    // (footprint centred, lowest point at 0); fovy in degrees
-    pose(c2w, fovy, shift, k = 1) {
-      if (mode !== 'whole') { mode = 'whole'; mark($('vMode'), $('vMode').querySelector('[data-mode="whole"]')); applyMode(false); }
-      const Y = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);   // z-up -> y-up, as the glTF export
-      cur.group.updateMatrixWorld(true);
-      const W = cur.group.matrixWorld.clone().multiply(Y).multiply(new THREE.Matrix4().makeTranslation(shift[0], shift[1], shift[2]))
-        .multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().set(...c2w));
-      const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); W.decompose(p, q, s);
-      camera.position.copy(p); camera.quaternion.copy(q); camera.fov = fovy; camera.updateProjectionMatrix();
-      const c = new THREE.Box3().setFromObject(cur.group).getCenter(new THREE.Vector3());   // orbit about the object, at the view's depth
-      controls.target.copy(p).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(q), p.distanceTo(c));
-      controls.autoRotate = false; posed = true;
-      if (MANUAL) this.draw();
-    },
     orbit(az, el) {   // put the camera at azimuth / elevation (radians) around the target, same distance
       const d = camera.position.distanceTo(controls.target);
       camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(controls.target);
@@ -397,5 +394,5 @@ async function start() {
   await open(first);
   // warm the cache for the other objects of its set (real or synthetic) once the first is up
   const firstSet = (OBJECTS.find(o => o.id === first) || OBJECTS[0]).set;
-  setTimeout(() => OBJECTS.filter(o => o.id !== first && o.set === firstSet).forEach(o => { fetchModel(o.id).catch(() => {}); camsOf(o.id).catch(() => {}); }), 1500);
+  setTimeout(() => OBJECTS.filter(o => o.id !== first && o.set === firstSet).forEach(o => fetchModel(o.id).catch(() => {})), 1500);
 }
