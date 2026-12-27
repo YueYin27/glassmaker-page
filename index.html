@@ -184,20 +184,49 @@
     .more:hover { text-decoration: underline; }
     .more[hidden] { display: none; }
 
-    /* the pipeline figure, with its three stages stacked beside it */
-    .method { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
+    /* the pipeline figure over the whole width, with its three stages in a row under it */
     /* the figure on a transparent background, in a day and a night version (light or dark text); the theme shows one. The full-size
        links open it on the page colour */
     .pipe-night, [data-theme="dark"] .pipe-day { display: none; }
     [data-theme="dark"] .pipe-night { display: inline; }
-    .stages { display: grid; gap: .75rem; }
-    .stage { border: 1px solid var(--line); border-radius: 10px; padding: .8rem .95rem; }
-    .stage h3 { display: flex; align-items: center; gap: .55rem; font-size: 1.05rem; margin: 0 0 .45rem; }
+    .pipe-view .pipe-day, [data-theme="dark"] .pipe-view .pipe-night { display: block; }
+    [data-theme="dark"] .pipe-view .pipe-day { display: none; }
+    /* the figure as an animation (static/js/pipeline.js): a canvas over the still figure, which is what shows without it and at the end.
+       A narrow screen gets a taller window, as its camera goes closer */
+    .pipe-view { position: relative; display: grid; align-items: center; aspect-ratio: 2029 / 1096; }
+    .slim .pipe-view { aspect-ratio: 4 / 3; }
+    .pipe-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+    .pipe.live:not(.whole) .pipe-view a, .pipe.whole canvas { visibility: hidden; }
+    .pipe-ctl { display: flex; justify-content: center; gap: .5rem; margin: .8rem 0 0; }
+    .pipe-ctl[hidden] { display: none; }
+    .pipe-ctl .chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .95rem; padding: .45rem .9rem; }
+    .pipe-ctl .chip { white-space: nowrap; }
+    .slim .pipe-ctl { gap: .4rem; } .slim .pipe-ctl .chip { min-height: 44px; justify-content: center; padding-inline: .6rem; }
+    .slim .pipe-ctl .play { min-width: 6rem; }
+    .slim .pipe-ctl .step { width: 2.75rem; padding-inline: 0; } .slim .pipe-ctl .step svg { width: 1em; height: 1em; }
+    .slim .pipe-ctl .step span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* arrows alone; the words stay for screen readers */
+    @media (max-width: 350px) { .slim .pipe-ctl .chip { font-size: .85rem; } .slim .pipe-ctl .play { min-width: 5rem; } .slim .pipe-ctl .step { width: 2.4rem; } }
+    .pipe-ctl .chip:disabled { opacity: .4; cursor: default; }
+    .pipe-ctl .play { min-width: 6.6rem; justify-content: center; font-weight: bold; }
+    .pipe-ctl svg { width: .85em; height: .85em; fill: currentColor; flex: none; }
+    .play svg { display: none; }
+    .play[data-is="pause"] .i-pause, .play[data-is="play"] .i-play, .play[data-is="replay"] .i-replay { display: block; }
+    .play .i-replay { width: 1em; height: 1em; }
+    .stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem 2.1rem; margin: 1rem .75rem 0; }   /* in line with the figure's frame */
+    .stage h3 { font-size: 1.05rem; margin: 0 0 .45rem; }
+    .stage h3, .stage h3 button { display: flex; align-items: center; gap: .55rem; }
+    .stage h3 button { font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
     .stage h3 span {
       display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; flex: none;
       background: var(--on-bg); color: var(--on-text); font-size: .9rem;
     }
     .stage p { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--text-2); }
+    .live .stage { cursor: pointer; transition: opacity .3s; }
+    .live .stage.off { opacity: .45; }
+    .live .stage.off:hover, .live .stage.off:focus-within { opacity: 1; }
+    .stage-bar { display: block; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; margin: 0 0 .8rem; }
+    .stage-bar b { display: block; height: 100%; background: var(--on-bg); transform: scaleX(0); transform-origin: left; }
+    .pipe-ctl .chip:focus-visible, .stage h3 button:focus-visible { outline: 3px solid #3273dc; outline-offset: 2px; }
     video.clip {
       width: 100%; height: auto; display: block;
       border-radius: 10px; background: #131518; cursor: pointer;
@@ -376,7 +405,7 @@
       .obj .nm, .go3d-tile { display: none; }
       .obj.on::after { box-shadow: inset 0 0 0 2px var(--on-bg); }
       .obj-row { display: flex; }
-      .method { grid-template-columns: 1fr; }
+      .stages { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
       .rstage { aspect-ratio: auto; }
       .rstage > [data-pane] { position: static; }
       .rstage > video.clip { height: auto; }
@@ -475,14 +504,22 @@
 
   <section class="section" id="pipeline">
     <h2>Pipeline</h2>
-    <div class="method">
-    <figure>
+    <div class="pipe" id="pipe" data-day="./static/images/pipeline_parts_day.webp" data-night="./static/images/pipeline_parts_night.webp">
+    <figure class="pipe-view">
       <a class="pipe-day" href="./static/images/pipeline.jpg"><img src="./static/images/pipeline_day.webp" width="2029" height="1096" loading="lazy"
         alt="Glassmaker pipeline: A, agentic initialization; B, coarse global optimization; C, local refinement; output, an editable asset and novel views."></a>
       <a class="pipe-night" href="./static/images/pipeline_night.jpg"><img src="./static/images/pipeline_night.webp" width="2029" height="1096" loading="lazy"
         alt="Glassmaker pipeline: A, agentic initialization; B, coarse global optimization; C, local refinement; output, an editable asset and novel views."></a>
-      <p class="caption phone-only"><a class="pipe-day" href="./static/images/pipeline.jpg">Open the figure full size</a><a class="pipe-night" href="./static/images/pipeline_night.jpg">Open the figure full size</a></p>
     </figure>
+    <div class="pipe-ctl" id="pipeCtl" role="group" aria-label="Pipeline animation" hidden>
+      <button class="chip step" data-pipe="back"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7.5 0v10L1.5 5z"/></svg><span>Back</span></button>
+      <button class="chip on play" data-pipe="play" data-is="play">
+        <svg class="i-pause" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0h3v10H1zM6 0h3v10H6z"/></svg>
+        <svg class="i-play" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 0l8 5-8 5z"/></svg>
+        <svg class="i-replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L6.5 6.5 12 12V8a5.5 5.5 0 1 1-5.5 5.5h-3A8.5 8.5 0 1 0 12 5z"/></svg><span>Play</span></button>
+      <button class="chip step" data-pipe="next"><span>Next</span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 0v10l6-5z"/></svg></button>
+      <button class="chip" data-pipe="all" aria-pressed="false">Whole figure</button>
+    </div>
     <div class="stages">
       <div class="stage"><h3><span>A</span>Agentic initialization</h3>
         <p>Silhouettes give the outer surface. A vision&ndash;language model agent builds the inside and proposes materials and a few parameters to fit.</p></div>
@@ -491,6 +528,7 @@
       <div class="stage"><h3><span>C</span>Local refinement</h3>
         <p>A differentiable ray tracer moves the mesh vertices to match the photos, recovering surface detail.</p></div>
     </div>
+    <p class="caption phone-only"><a class="pipe-day" href="./static/images/pipeline.jpg">Open the figure full size</a><a class="pipe-night" href="./static/images/pipeline_night.jpg">Open the figure full size</a></p>
     </div>
   </section>
 
@@ -632,6 +670,7 @@
     }, 8000));
   </script>
 
+  <script defer src="./static/js/pipeline.js?v=20261227a"></script>
   <script>
   // ---- teaser: one clip per object (24 fps): the photo or ground truth, a wipe to the recovered geometry, the parts apart and
   // back (objects of one part skip this), a wipe to Glassmaker's render, a fade back. Real captures: the camera still at one
