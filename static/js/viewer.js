@@ -41,7 +41,19 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.has('debug'), MANUAL = Q.has('manual');
 const T0 = performance.now(), log = (...a) => { if (DEBUG) console.log(`[viewer ${((performance.now() - T0) / 1000).toFixed(1)}s]`, ...a); };
-const say = t => { statusEl.textContent = t; statusEl.style.display = t ? '' : 'none'; };
+const say = (t, note = false) => { statusEl.textContent = t; statusEl.style.display = t ? '' : 'none'; statusEl.classList.toggle('note', note); };
+// downloads: a dropped connection is common and short, so each one is tried four times over about 6 s; what arrives is
+// kept, a failure never is, so the next click tries again
+async function tries(job) {
+  for (const wait of [500, 1500, 4000, 0]) {
+    try { return await job(); } catch (e) { if (!wait) throw e; log('again in', wait, String(e)); await new Promise(r => setTimeout(r, wait)); }
+  }
+}
+const get = (url, as) => tries(() => fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} for ${url}`); return r[as](); }));
+function keep(map, id, job) {
+  if (!map.has(id)) { const p = job(); map.set(id, p); p.catch(() => map.delete(id)); }
+  return map.get(id);
+}
 const pretty = s => s.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim()
   .replace(/ ([A-Z])([a-z])/g, (m, a, b) => ' ' + a.toLowerCase() + b).replace(/^./, c => c.toUpperCase());
 
@@ -77,7 +89,7 @@ near.observe(box);
 function fail(e) {
   console.error(e);
   const why = String((e && e.message) || e || '').slice(0, 140);
-  say('The 3D viewer could not start in this browser' + (why ? ` (${why}).` : '.'));
+  say('The 3D viewer could not start' + (why ? ` (${why}).` : '.') + ' Reloading the page may help.', true);
 }
 
 async function start() {
@@ -101,8 +113,8 @@ async function start() {
   controls.minDistance = 0.15; controls.maxDistance = 6;   // (capture cameras stand about 0.5 from the object) controls.maxPolarAngle = Math.PI * 0.85;
   controls.autoRotate = false;   // it turns only when the reader turns it
 
-  const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
-  const loader = new GLTFLoader().setDRACOLoader(draco);
+  const newLoader = () => new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/'));
+  let loader = newLoader();
 
   // ---- a faint grid on the ground, fading out with distance
   {
@@ -147,10 +159,8 @@ async function start() {
   let cur = null, mode = 'whole', token = 0, anim = null, posed = false;   // posed: at a capture view, which a resize keeps
   const cache = new Map(), mats = new Map();
 
-  async function fetchModel(id) {
-    if (!cache.has(id)) cache.set(id, Promise.all([loader.loadAsync(BASE + id + '.glb'), fetch(BASE + id + '.json').then(r => r.json())]));
-    return cache.get(id);
-  }
+  const parse = buf => tries(() => { const l = loader; return l.parseAsync(buf, BASE).catch(e => { if (loader === l) loader = newLoader(); throw e; }); });   // (a Draco loader whose decoder did not arrive stays broken)
+  const fetchModel = id => keep(cache, id, () => Promise.all([get(BASE + id + '.glb', 'arrayBuffer').then(parse), get(BASE + id + '.json', 'json')]));
 
   async function show(id) {
     const my = ++token; posed = false;
@@ -256,33 +266,49 @@ async function start() {
   if (objEl) OBJECTS.forEach((o, i) => {
     if (i && o.set !== OBJECTS[i - 1].set) { const sep = document.createElement('span'); sep.className = 'sep'; sep.setAttribute('aria-hidden', 'true'); objEl.appendChild(sep); }
     const b = document.createElement('button'); b.className = 'chip'; b.textContent = o.label; b.dataset.id = o.id;
-    b.onclick = () => { if (cur && cur.id === o.id) return; open(o.id).catch(fail); };
+    b.onclick = () => { if (cur && cur.id === o.id && b.classList.contains('on') && !(insetBtn && insetBtn.hidden) && !statusEl.textContent) return; open(o.id).catch(fail); };
     objEl.appendChild(b);
   });
 
   // ---- the photo view: each object opens at its held-out photo's camera, the photo in the corner leads back to it
   const camsCache = new Map();
-  const camsOf = id => { if (!camsCache.has(id)) camsCache.set(id, fetch(BASE + id + '_cams.json').then(r => r.json())); return camsCache.get(id); };
+  const camsOf = id => keep(camsCache, id, () => get(BASE + id + '_cams.json', 'json'));
   const insetBtn = $('vInset'), insetImg = $('vInsetImg');
-  async function toPhoto(id) {
+  let turned = false;   // the reader has turned the object since it appeared: a late camera file must not move it
+  controls.addEventListener('start', () => { turned = true; });
+  async function toPhoto(id, opening = false) {
     const o = OBJECTS.find(x => x.id === id), c = await camsOf(id);
-    if (!cur || cur.id !== id || !o || o.view == null) return;
+    if (!cur || cur.id !== id || !o || o.view == null || (opening && turned)) return;
     api.pose(c.cams[Math.min(o.view, c.cams.length - 1)], c.fovy, c.shift, c.k);
   }
+  let opens = 0;
+  const chipOf = id => objEl.querySelector(`[data-id="${id}"]`);
   async function open(id) {
-    if (objEl) mark(objEl, objEl.querySelector(`[data-id="${id}"]`));
+    const my = ++opens;
+    if (objEl) mark(objEl, chipOf(id));
     if (insetBtn) insetBtn.hidden = true;
     camsOf(id).catch(() => {});
-    if (!cur || cur.id !== id) await show(id);
-    if (!cur || cur.id !== id) return;
-    await toPhoto(id);
-    if (insetBtn && cur && cur.id === id) {
+    if (!cur || cur.id !== id) {
+      try { await show(id); } catch (e) {   // the object on screen stays; the button tries again
+        console.error(e);
+        if (my !== opens) return;   // another object was chosen meanwhile
+        if (objEl && cur) mark(objEl, chipOf(cur.id));
+        if (insetBtn && cur && insetBtn.dataset.id === cur.id) insetBtn.hidden = false;
+        say(`${OBJECTS.find(x => x.id === id).label} could not be downloaded. Check the connection, then choose it again.`, true);
+        return;
+      }
+    } else { token++; say(''); }   // back to the object on screen: drop a load under way and any message
+    if (my !== opens || !cur || cur.id !== id) return;
+    // without its camera file the object stays in the general view, with no photo in the corner
+    turned = false;
+    try { await toPhoto(id, true); } catch (e) { console.warn(e); return; }
+    if (insetBtn && my === opens && cur && cur.id === id) {
       const o = OBJECTS.find(x => x.id === id), lab = insetBtn.querySelector('span');
       if (lab) lab.textContent = o && o.set === 'synthetic' ? 'Ground truth' : 'Photo view';
-      insetImg.src = `${PHOTOS}${id}.jpg`; insetBtn.hidden = false;
+      insetImg.src = `${PHOTOS}${id}.jpg`; insetBtn.dataset.id = id; insetBtn.hidden = false;
     }
   }
-  if (insetBtn) insetBtn.onclick = () => { if (cur) toPhoto(cur.id); };
+  if (insetBtn) insetBtn.onclick = () => { if (cur) toPhoto(cur.id).catch(() => {}); };
   $('vMode').querySelectorAll('.chip').forEach(b => b.onclick = () => {
     if (!cur || mode === b.dataset.mode) return;
     mode = b.dataset.mode; mark($('vMode'), b); applyMode(true); posed = false; frame(false);
@@ -371,5 +397,5 @@ async function start() {
   await open(first);
   // warm the cache for the other objects of its set (real or synthetic) once the first is up
   const firstSet = (OBJECTS.find(o => o.id === first) || OBJECTS[0]).set;
-  setTimeout(() => OBJECTS.filter(o => o.id !== first && o.set === firstSet).forEach(o => fetchModel(o.id).catch(() => {})), 1500);
+  setTimeout(() => OBJECTS.filter(o => o.id !== first && o.set === firstSet).forEach(o => { fetchModel(o.id).catch(() => {}); camsOf(o.id).catch(() => {}); }), 1500);
 }

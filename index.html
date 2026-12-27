@@ -305,6 +305,7 @@
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
       color: #7a7a7a; font-size: .95rem; max-width: 90%; text-align: center;
     }
+    .v-status.note { width: max-content; padding: .5rem .9rem; border-radius: 8px; background: rgba(255,255,255,.94); color: #363636; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
     .v-hint { position: absolute; right: 12px; bottom: 10px; z-index: 2; pointer-events: none; color: #8a8a8a; font-size: .8rem; }
     .v-touch {
       position: absolute; inset: 0; z-index: 3; display: none; align-items: flex-end; justify-content: center;
@@ -661,7 +662,7 @@
   </section>
 
   <!-- ?v=: a new value with every change of the viewer, so no browser or CDN pairs this page with an older copy -->
-  <script type="module" src="./static/js/viewer.js?v=20261225b"></script>
+  <script type="module" src="./static/js/viewer.js?v=20261227a"></script>
   <script>
     // a browser that cannot run the viewer module at all never replaces the loading text: say so instead
     addEventListener('load', () => setTimeout(() => {
