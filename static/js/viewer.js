@@ -12,7 +12,7 @@ const OBJECTS = [   // turn: radians about the vertical axis that bring its labe
   { id: 'wine', label: 'Wine bottle', set: 'real' },
   { id: 'perfume', label: 'Perfume', set: 'real' },
   { id: 'shaker', label: 'Cocktail shaker', set: 'real' },
-  { id: 'bulb', label: 'Bulb bottle', set: 'real', turn: 3.85 },
+  { id: 'bulb', label: 'Bulb bottle', set: 'real', turn: -1.80 },
   { id: 'reed', label: 'Reed diffuser', set: 'synthetic' },   // RefRef textured-sphere scenes
   { id: 'wineglass', label: 'Wine glass', set: 'synthetic' },
   { id: 'pyramid', label: 'Coloured pyramid', set: 'synthetic' },
